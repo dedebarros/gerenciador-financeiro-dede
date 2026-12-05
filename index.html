@@ -129,6 +129,32 @@ tr.dia td{background:#f9fafb;font-size:12px;font-weight:600;color:var(--mut);pad
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block}.dot.pessoal{background:#0f766e}.dot.escritorio{background:#4338ca}
 .pfx{font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:4px;vertical-align:middle}
 .pfx-pessoal{background:#ccfbf1;color:#0f766e}.pfx-escritorio{background:#e0e7ff;color:#4338ca}
+#print{display:none}
+@media print{
+  @page{size:A4;margin:13mm 12mm}
+  body{background:#fff}
+  body>*:not(#print){display:none !important}
+  #print{display:block}
+}
+#print{font:11px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111}
+#print h1{font-size:18px;margin:0}
+#print h2{font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin:18px 0 6px;padding-bottom:3px;border-bottom:1.5px solid #111;break-after:avoid}
+#print .cab{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #111;padding-bottom:8px}
+#print .cab .mut{font-size:11px}
+#print table{width:100%;border-collapse:collapse;margin-bottom:4px}
+#print th{font-size:9.5px;color:#555;text-transform:uppercase;letter-spacing:.3px;padding:4px 6px;border-bottom:1px solid #999;text-align:left}
+#print td{padding:4px 6px;border-bottom:1px solid #e3e3e3}
+#print tr{break-inside:avoid}
+#print td.r,#print th.r{text-align:right}
+#print tr.tot td{font-weight:700;border-top:1.5px solid #111;border-bottom:0}
+#print .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+#print .kpis div{border:1px solid #bbb;border-radius:6px;padding:7px 9px}
+#print .kpis small{display:block;font-size:9px;text-transform:uppercase;color:#555;letter-spacing:.3px}
+#print .kpis b{font-size:15px}
+#print .pos{color:#166534}#print .neg{color:#991b1b}
+#print .duas{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+#print .rod{margin-top:22px;padding-top:6px;border-top:1px solid #999;font-size:9.5px;color:#555;display:flex;justify-content:space-between}
+#print .vz{color:#666;font-style:italic;padding:4px 6px}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:#111827;color:#fff;padding:10px 18px;border-radius:8px;transition:.25s;z-index:60;font-weight:500}
 #toast.on{transform:translateX(-50%) translateY(0)}
 .cor-in{width:44px !important;height:36px;padding:2px !important}
@@ -150,6 +176,7 @@ tr.dia td{background:#f9fafb;font-size:12px;font-weight:600;color:var(--mut);pad
 </div>
 <button id="fab" onclick="abrirLanc()" title="Novo lançamento (tecla N)" aria-label="Novo lançamento"><span class="mais">+</span><span class="txt">Novo lançamento <kbd>N</kbd></span></button>
 <div id="modal-root"></div>
+<div id="print"></div>
 <div id="toast"></div>
 
 <script>
@@ -157,8 +184,10 @@ tr.dia td{background:#f9fafb;font-size:12px;font-weight:600;color:var(--mut);pad
 /* =========================================================
    Gerenciador Financeiro do Dedé
    ========================================================= */
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.9.0';
 const CHANGELOG = [
+  {v:'1.9.0', d:'05/12/2026', itens:['Relatório do mês: botão “📋 Copiar para WhatsApp” — gera o texto já formatado (negrito, tópicos) para colar numa conversa.']},
+  {v:'1.8.0', d:'05/12/2026', itens:['Relatório do mês para imprimir ou salvar em PDF (botão “🖨 Relatório” no Painel e em Lançamentos).','Escolha o mês e se é Pessoal, Escritório ou os dois juntos.','Traz resumo, despesas e receitas por categoria, saldo das contas, faturas, dívidas, pendentes e a lista de lançamentos.']},
   {v:'1.7.0', d:'05/12/2026', itens:['Correção: em dívida com parcelas fixas, o “1º vencimento” agora acompanha a “Data da conta” (antes ficava preso em hoje + 1 mês).','A prévia mostra a data da 1ª e da última parcela antes de salvar.','Editar dívida parcelada: novo campo “Vencimento da próxima parcela”, que remarca todas as parcelas pendentes a partir dessa data.']},
   {v:'1.6.0', d:'05/12/2026', itens:['Painel com visão “Pessoal + Escritório” juntos (padrão): saldos, receitas, despesas, categorias, contas, cartões, dívidas e pendentes dos dois perfis.','Cada número total mostra quanto é do Pessoal e quanto é do Escritório.','Botão no Painel para alternar entre ver juntos ou só o perfil atual.']},
   {v:'1.5.0', d:'05/12/2026', itens:['Recorrente com prazo: ao cadastrar, escolha “até eu cancelar”, “por X meses” ou “até tal mês”.','Recorrentes mostram quando terminam e quantas cobranças faltam; botão “Encerrar neste mês”.','Recorrente que chegou ao fim vai sozinha para “Encerradas”.']},
@@ -378,7 +407,7 @@ function telaPainel(pAtual){
   const proxHtml = prox.length ? prox.map(l => `<div class="linha"><span>${descComParc(l)}${tagPf(l)}<br><span class="${l.data<h?'neg':'mut'}" style="font-size:12px">${l.data<h?'venceu ':''}${dataBR(l.data)}</span></span><span style="display:flex;gap:10px;align-items:center"><b class="num ${l.tipo==='receita'?'pos':'neg'}">${fmt(l.valor)}</b><button class="st" title="Marcar como ${l.tipo==='receita'?'recebido':'pago'}" onclick="alternaPago('${l.id}')">✓</button></span></div>`).join('') : '<div class="vazio">Nada pendente. 👌</div>';
 
   const seletor = `<div class="seg seg2" style="margin:0;width:330px;white-space:nowrap"><button data-s="1" class="${J?'':'on'}" onclick="ui.junto=false;saveUI();render()">Só ${PERFIS[ui.perfil]}</button><button data-s="1" class="${J?'on':''}" onclick="ui.junto=true;saveUI();render()">Pessoal + Escritório</button></div>`;
-  return `<div class="topo"><h1>Painel<span class="tag">${J?'Pessoal + Escritório':PERFIS[ui.perfil]}</span></h1><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${seletor}${mesNav()}</div></div>${aviso}
+  return `<div class="topo"><h1>Painel<span class="tag">${J?'Pessoal + Escritório':PERFIS[ui.perfil]}</span></h1><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${seletor}${mesNav()}<button class="btn" onclick="abrirRelatorio()">🖨 Relatório</button></div></div>${aviso}
   <div class="grid g4">
     <div class="card kpi"><div class="rot">Saldo em contas</div><div class="val ${totAtual<0?'neg':''}">${fmt(totAtual)}</div><div class="sub">previsto no fim do mês: ${fmt(totPrev)}</div>${split(x=>x.saldo)}</div>
     <div class="card kpi"><div class="rot">Receitas do mês</div><div class="val pos">${fmt(r.rec)}</div><div class="sub">${r.recPend?`a receber: ${fmt(r.recPend)}`:'tudo recebido'}</div>${split(x=>x.r.rec)}</div>
@@ -430,7 +459,7 @@ function telaLanc(p){
     const st = l.cartao && l.tipo!=='pagfatura' ? `<span class="mini" title="Fatura">fat. ${ymCurto(faturaDe(byId(p.cartoes,l.cartao)||{fechamento:1,vencimento:10},l.data))}</span>` : `<button class="st ${l.pago?'ok':''}" title="${l.pago?'Efetivado — clique para desfazer':'Pendente — clique para efetivar'}" onclick="event.stopPropagation();alternaPago('${l.id}')">✓</button>`;
     linhas += `<tr class="click" onclick="abrirLanc('${l.id}')"><td>${descComParc(l)}${l.obs?`<div class="mini" style="margin:0">${esc(l.obs)}</div>`:''}</td><td>${cat}</td><td class="mut">${onde}</td><td class="r num ${cls}">${valor}</td><td class="r">${st}</td></tr>`;
   }
-  return `<div class="topo">${titulo('Lançamentos')}${mesNav()}</div>
+  return `<div class="topo">${titulo('Lançamentos')}<div style="display:flex;gap:14px;align-items:center">${mesNav()}<button class="btn" onclick="abrirRelatorio()">🖨 Relatório</button></div></div>
   <div class="filtros">
     <input id="busca" placeholder="Buscar descrição…" value="${esc(f.busca)}" oninput="setF('busca',this.value)">
     <select onchange="setF('tipo',this.value)"><option value="">Todos os tipos</option>${[['despesa','Despesas'],['receita','Receitas'],['transferencia','Transferências'],['pagfatura','Pagamentos de fatura']].map(([v,t])=>`<option value="${v}" ${f.tipo===v?'selected':''}>${t}</option>`).join('')}</select>
@@ -743,6 +772,149 @@ async function excluirDivida(id){
   p.lanc.forEach(l => { if(l.divida===id){ delete l.divida; delete l.grupo; delete l.parc; } });
   p.dividas = p.dividas.filter(x => x.id!==id);
   save(); render(); toast('Excluído');
+}
+
+
+/* ---------- Relatório do mês (impressão) ---------- */
+function abrirRelatorio(){
+  const padrao = ui.junto && ui.tela==='painel' ? 'junto' : ui.perfil;
+  abrirModal(`<h2>🖨 Relatório do mês</h2>
+    <div class="row"><label>Mês<input type="month" id="rl-mes" value="${ui.mes}"></label>
+    <label>De qual perfil<select id="rl-pf"><option value="pessoal">Pessoal</option><option value="escritorio">Escritório</option><option value="junto">Pessoal + Escritório</option></select></label></div>
+    <label class="chk"><input type="checkbox" id="rl-lista" checked> Incluir a lista de todos os lançamentos do mês</label>
+    <p class="dica"><b>Imprimir / salvar PDF</b> abre a impressão do navegador (para PDF, escolha “Salvar como PDF” no destino). <b>Copiar para WhatsApp</b> copia o relatório em texto, pronto para colar numa conversa.</p>
+    <footer><button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="copiarWhats()">📋 Copiar para WhatsApp</button><button class="btn pri" onclick="imprimirRelatorio()">Imprimir / salvar PDF</button></footer>`, imprimirRelatorio);
+  $('#rl-pf').value = padrao;
+}
+function textoRelatorio(ym, modo, comLista){
+  const J = modo==='junto';
+  const p = J ? perfilJunto() : (() => { const q = S.perfis[modo], o = {}; for(const k of Object.keys(q)) o[k] = Array.isArray(q[k]) ? q[k].map(x => ({...x, _pf:modo})) : q[k]; return o; })();
+  const pfs = J ? Object.keys(PERFIS) : [modo];
+  const fimAnt = dataNoMes(addYm(ym,-1),31), fim = dataNoMes(ym,31), h = todayISO();
+  const F = v => fmt(v).replace(/\u00a0/g,' ');
+  const res = {}; for(const k of pfs){ const q = S.perfis[k], r = resumoMes(q,ym); res[k] = {rec:r.rec, desp:r.desp, res:r.res, fim:q.contas.reduce((s,c)=>s+saldoPrevisto(q,c,fim),0)}; }
+  const T = {}; for(const c of ['rec','desp','res','fim']) T[c] = pfs.reduce((s,k)=>s+res[k][c],0);
+  const doMes = p.lanc.filter(l => l.data.slice(0,7)===ym);
+  const L = [];
+  L.push(`*📊 Relatório de ${ymLabel(ym)}*`);
+  L.push(`_${J?'Pessoal + Escritório':PERFIS[modo]} · emitido em ${dataBR(h)}_`, '');
+  L.push('*Resumo*');
+  L.push(`💰 Receitas: *${F(T.rec)}*`, `💸 Despesas: *${F(T.desp)}*`, `${T.res<0?'📉':'📈'} Resultado: *${F(T.res)}*`, `🏦 Saldo no fim do mês: *${F(T.fim)}*`);
+  if(J) for(const k of pfs) L.push(`   _${PERFIS[k]}:_ receitas ${F(res[k].rec)} · despesas ${F(res[k].desp)} · resultado ${F(res[k].res)}`);
+  const porCat = tipo => { const a = {};
+    for(const l of doMes){ let v=0;
+      if(tipo==='despesa'){ if(l.tipo==='despesa') v=l.valor; else if(l.tipo==='receita' && l.cartao) v=-l.valor; }
+      else if(l.tipo==='receita' && !l.cartao) v=l.valor;
+      if(!v) continue; const c = byId(p.categorias,l.cat); const nome = c ? c.nome : 'Sem categoria'; a[nome]=(a[nome]||0)+v; }
+    return Object.entries(a).filter(([,v])=>v).sort((x,y)=>y[1]-x[1]); };
+  const dc = porCat('despesa'), rc = porCat('receita');
+  if(dc.length){ L.push('', '*Despesas por categoria*'); dc.forEach(([n,v]) => L.push(`• ${n}: ${F(v)} (${T.desp?Math.round(v/T.desp*100):0}%)`)); }
+  if(rc.length){ L.push('', '*Receitas por categoria*'); rc.forEach(([n,v]) => L.push(`• ${n}: ${F(v)} (${T.rec?Math.round(v/T.rec*100):0}%)`)); }
+  const contas = p.contas.filter(c => !c.arquivada);
+  if(contas.length){ L.push('', '*Contas (saldo no fim do mês)*'); contas.forEach(c => L.push(`• ${c.nome}${J?` (${PERFIS[c._pf]})`:''}: ${F(saldoPrevisto(p,c,fim))}`)); }
+  const fats = p.cartoes.filter(k => totalFatura(p,k,ym));
+  if(fats.length){ L.push('', '*Faturas do cartão*'); fats.forEach(k => L.push(`• ${k.nome}: ${F(totalFatura(p,k,ym))} · vence ${dataBR(vencimentoFatura(k,ym)).slice(0,5)} · ${statusFatura(p,k,ym).txt}`)); }
+  const divs = p.dividas.filter(d => saldoDivida(p,d)>0 || doMes.some(l=>l.divida===d.id));
+  if(divs.length){ L.push('', '*Dívidas e acertos*'); divs.forEach(d => { const pg = doMes.filter(l=>l.divida===d.id&&l.pago).reduce((s,l)=>s+l.valor,0), sd = saldoDivida(p,d);
+    L.push(`• ${d.pessoa}${d.desc?' — '+d.desc:''} (${d.sentido==='devo'?'eu devo':'me deve'}): ${sd?'falta '+F(sd):'quitada ✅'}${pg?` · ${d.sentido==='devo'?'paguei':'recebi'} ${F(pg)} no mês`:''}`); }); }
+  const pend = doMes.filter(l => !l.pago && !l.cartao).sort((a,b)=>a.data.localeCompare(b.data));
+  L.push('', '*Pendentes do mês*');
+  if(pend.length) pend.forEach(l => L.push(`• ${dataBR(l.data).slice(0,5)} ${l.desc}${l.parc?` (${l.parc[0]}/${l.parc[1]})`:''}: ${F(l.valor)} ${l.tipo==='receita'?'a receber':'a pagar'}${l.data<h?' ⚠️ vencido':''}`));
+  else L.push('Nada pendente 👌');
+  if(comLista){
+    const lista = [...doMes].sort((a,b)=>a.data.localeCompare(b.data));
+    L.push('', `*Lançamentos do mês (${lista.length})*`);
+    lista.forEach(l => { const sinal = l.tipo==='receita' && !l.cartao ? '+' : l.tipo==='transferencia' ? '' : '−';
+      const st = l.cartao && l.tipo!=='pagfatura' ? '💳' : l.pago ? '✅' : '⏳';
+      L.push(`${dataBR(l.data).slice(0,5)} ${st} ${l.desc}${l.parc?` (${l.parc[0]}/${l.parc[1]})`:''}${J?` [${l._pf==='pessoal'?'P':'E'}]`:''}: ${sinal}${F(l.valor)}`); });
+    L.push('_✅ pago/recebido · ⏳ pendente · 💳 cartão' + (J?' · [P] Pessoal · [E] Escritório':'') + '_');
+  }
+  L.push('', '_Gerenciador Financeiro do Dedé_');
+  return L.join('\n');
+}
+async function copiarWhats(){
+  const ym = $('#rl-mes').value || ui.mes, modo = $('#rl-pf').value, comLista = $('#rl-lista').checked;
+  const velho = ui.mes; ui.mes = ym; let mud=false; for(const q of Object.values(S.perfis)) if(materializar(q)) mud=true; ui.mes = velho; if(mud) save();
+  const txt = textoRelatorio(ym, modo, comLista);
+  try{ await navigator.clipboard.writeText(txt); }
+  catch(e){ const ta = document.createElement('textarea'); ta.value = txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  window.__ultimoTexto = txt;
+  fecharModal(); toast('Copiado! Agora é só colar no WhatsApp (⌘V)');
+}
+function imprimirRelatorio(){
+  const ym = $('#rl-mes').value || ui.mes, modo = $('#rl-pf').value, comLista = $('#rl-lista').checked;
+  // garante as recorrentes do mês escolhido
+  const velho = ui.mes; ui.mes = ym; let mud=false; for(const q of Object.values(S.perfis)) if(materializar(q)) mud=true; ui.mes = velho; if(mud) save();
+  fecharModal();
+  $('#print').innerHTML = htmlRelatorio(ym, modo, comLista);
+  const t = document.title; document.title = `Relatório ${ymLabel(ym)} - ${modo==='junto'?'Pessoal e Escritório':PERFIS[modo]}`;
+  setTimeout(() => { window.print(); document.title = t; }, 50);
+}
+function htmlRelatorio(ym, modo, comLista){
+  const J = modo==='junto';
+  const p = J ? perfilJunto() : (() => { const q = S.perfis[modo], o = {}; for(const k of Object.keys(q)) o[k] = Array.isArray(q[k]) ? q[k].map(x => ({...x, _pf:modo})) : q[k]; return o; })();
+  const pfs = J ? Object.keys(PERFIS) : [modo];
+  const fimAnt = dataNoMes(addYm(ym,-1),31), fim = dataNoMes(ym,31), h = todayISO();
+  const nomePf = k => PERFIS[k];
+  const cel = v => `<td class="r ${v<0?'neg':''}">${fmt(v)}</td>`;
+  // resumo por perfil
+  const res = {};
+  for(const k of pfs){ const q = S.perfis[k], r = resumoMes(q,ym), cs = q.contas;
+    res[k] = {rec:r.rec, desp:r.desp, res:r.res, ini:cs.reduce((s,c)=>s+saldoPrevisto(q,c,fimAnt),0), fim:cs.reduce((s,c)=>s+saldoPrevisto(q,c,fim),0), recPend:r.recPend, despPend:r.despPend}; }
+  const T = {}; for(const c of ['rec','desp','res','ini','fim','recPend','despPend']) T[c] = pfs.reduce((s,k)=>s+res[k][c],0);
+  const linhaRes = (rot,c,cls='') => `<tr><td>${rot}</td>${J?pfs.map(k=>cel(res[k][c])).join(''):''}<td class="r ${cls}" style="font-weight:700">${fmt(T[c])}</td></tr>`;
+  const resumo = `<table><thead><tr><th></th>${J?pfs.map(k=>`<th class="r">${nomePf(k)}</th>`).join(''):''}<th class="r">${J?'Total':''}</th></tr></thead><tbody>
+    ${linhaRes('Saldo das contas no início do mês','ini')}${linhaRes('(+) Receitas','rec','pos')}${linhaRes('(−) Despesas','desp','neg')}${linhaRes('(=) Resultado do mês','res',T.res<0?'neg':'pos')}${linhaRes('Saldo das contas no fim do mês','fim')}
+  </tbody></table><p style="margin:4px 0 0;color:#555;font-size:9.5px">Saldos consideram todos os lançamentos até a data (pagos e pendentes). Compras no cartão contam como despesa no mês da compra; o pagamento da fatura não conta de novo.</p>`;
+  // categorias
+  const doMes = p.lanc.filter(l => l.data.slice(0,7)===ym);
+  const porCat = tipo => { const a = {};
+    for(const l of doMes){ let v=0;
+      if(tipo==='despesa'){ if(l.tipo==='despesa') v=l.valor; else if(l.tipo==='receita' && l.cartao) v=-l.valor; }
+      else if(l.tipo==='receita' && !l.cartao) v=l.valor;
+      if(!v) continue; const c = byId(p.categorias,l.cat); const nome = c ? c.nome : 'Sem categoria'; a[nome]=(a[nome]||0)+v; }
+    return Object.entries(a).filter(([,v])=>v).sort((x,y)=>y[1]-x[1]); };
+  const tabCat = (tipo, tot) => { const ls = porCat(tipo); return ls.length ? `<table><thead><tr><th>Categoria</th><th class="r">Valor</th><th class="r">%</th></tr></thead><tbody>${ls.map(([n,v])=>`<tr><td>${esc(n)}</td>${cel(v)}<td class="r">${tot?Math.round(v/tot*100):0}%</td></tr>`).join('')}<tr class="tot"><td>Total</td>${cel(tot)}<td></td></tr></tbody></table>` : '<div class="vz">Nada no mês.</div>'; };
+  // contas
+  const contas = p.contas.filter(c => !c.arquivada || doMes.some(l=>l.conta===c.id||l.destino===c.id));
+  const tabContas = contas.length ? `<table><thead><tr><th>Conta</th>${J?'<th>Perfil</th>':''}<th class="r">Início do mês</th><th class="r">Entradas</th><th class="r">Saídas</th><th class="r">Fim do mês</th></tr></thead><tbody>${contas.map(c => {
+      let ent=0, sai=0; for(const l of doMes){ const e = efeitoConta(l,c.id); if(e>0) ent+=e; else sai-=e; }
+      return `<tr><td>${esc(c.nome)}</td>${J?`<td>${nomePf(c._pf)}</td>`:''}${cel(saldoPrevisto(p,c,fimAnt))}${cel(ent)}${cel(sai)}${cel(saldoPrevisto(p,c,fim))}</tr>`; }).join('')}</tbody></table>` : '<div class="vz">Nenhuma conta.</div>';
+  // faturas que vencem no mês
+  const tabFat = p.cartoes.length ? `<table><thead><tr><th>Cartão</th>${J?'<th>Perfil</th>':''}<th>Vencimento</th><th class="r">Total</th><th class="r">Pago</th><th>Situação</th></tr></thead><tbody>${p.cartoes.map(k => { const st = statusFatura(p,k,ym);
+      return `<tr><td>${esc(k.nome)}</td>${J?`<td>${nomePf(k._pf)}</td>`:''}<td>${dataBR(vencimentoFatura(k,ym))}</td>${cel(totalFatura(p,k,ym))}${cel(pagoFatura(p,k,ym))}<td>${st.txt}</td></tr>`; }).join('')}</tbody></table>` : '';
+  // dívidas
+  const divs = p.dividas.filter(d => saldoDivida(p,d)>0 || doMes.some(l=>l.divida===d.id));
+  const tabDiv = divs.length ? `<table><thead><tr><th>Pessoa</th><th>Tipo</th><th class="r">Total</th><th class="r">Pago no mês</th><th class="r">Falta</th></tr></thead><tbody>${divs.map(d => `<tr><td>${esc(d.pessoa)}${d.desc?' — '+esc(d.desc):''}${J?` <span style="color:#666">(${nomePf(d._pf)})</span>`:''}</td><td>${d.sentido==='devo'?'Eu devo':'Me deve'}</td>${cel(d.total)}${cel(doMes.filter(l=>l.divida===d.id&&l.pago).reduce((s,l)=>s+l.valor,0))}${cel(saldoDivida(p,d))}</tr>`).join('')}</tbody></table>` : '';
+  // pendentes do mês
+  const pend = doMes.filter(l => !l.pago && !l.cartao).sort((a,b)=>a.data.localeCompare(b.data));
+  const tabPend = pend.length ? `<table><thead><tr><th>Vencimento</th><th>Descrição</th>${J?'<th>Perfil</th>':''}<th>Tipo</th><th class="r">Valor</th></tr></thead><tbody>${pend.map(l=>`<tr><td>${dataBR(l.data)}${l.data<h?' <b class="neg">vencido</b>':''}</td><td>${esc(l.desc)}${l.parc?` (${l.parc[0]}/${l.parc[1]})`:''}</td>${J?`<td>${nomePf(l._pf)}</td>`:''}<td>${l.tipo==='receita'?'A receber':'A pagar'}</td>${cel(l.valor)}</tr>`).join('')}</tbody></table>` : '<div class="vz">Nada pendente no mês.</div>';
+  // lista completa
+  const lista = [...doMes].sort((a,b)=>a.data.localeCompare(b.data));
+  const nomeConta = id => (p.contas.find(c=>c.id===id)||{}).nome || '';
+  const tabLista = lista.length ? `<table><thead><tr><th>Data</th><th>Descrição</th>${J?'<th>Perfil</th>':''}<th>Categoria</th><th>Conta / cartão</th><th class="r">Valor</th><th>Status</th></tr></thead><tbody>${lista.map(l => {
+      const cat = l.tipo==='transferencia' ? 'Transferência' : l.tipo==='pagfatura' ? 'Pagamento de fatura' : ((byId(p.categorias,l.cat)||{}).nome || 'Sem categoria');
+      const onde = l.tipo==='transferencia' ? `${nomeConta(l.conta)} → ${nomeConta(l.destino)}` : l.cartao && l.tipo!=='pagfatura' ? 'Cartão '+((p.cartoes.find(k=>k.id===l.cartao)||{}).nome||'') : nomeConta(l.conta);
+      const sinal = l.tipo==='receita' && !l.cartao ? '+' : l.tipo==='transferencia' ? '' : '−';
+      const st = l.cartao && l.tipo!=='pagfatura' ? 'cartão' : l.pago ? (l.tipo==='receita'?'recebido':'pago') : 'pendente';
+      return `<tr><td>${dataBR(l.data).slice(0,5)}</td><td>${esc(l.desc)}${l.parc?` (${l.parc[0]}/${l.parc[1]})`:''}</td>${J?`<td>${nomePf(l._pf)}</td>`:''}<td>${esc(cat)}</td><td>${esc(onde)}</td><td class="r ${sinal==='+'?'pos':''}">${sinal}${fmt(l.valor)}</td><td>${st}</td></tr>`; }).join('')}</tbody></table>` : '<div class="vz">Nenhum lançamento no mês.</div>';
+
+  return `<div class="cab"><div><div class="mut">Gerenciador Financeiro do Dedé</div><h1>Relatório de ${ymLabel(ym)}</h1></div>
+      <div style="text-align:right"><b>${J?'Pessoal + Escritório':PERFIS[modo]}</b><div class="mut">emitido em ${dataBR(h)}</div></div></div>
+    <div class="kpis">
+      <div><small>Receitas</small><b class="pos">${fmt(T.rec)}</b></div>
+      <div><small>Despesas</small><b class="neg">${fmt(T.desp)}</b></div>
+      <div><small>Resultado</small><b class="${T.res<0?'neg':'pos'}">${fmt(T.res)}</b></div>
+      <div><small>Saldo no fim do mês</small><b>${fmt(T.fim)}</b></div>
+    </div>
+    <h2>Resumo</h2>${resumo}
+    <div class="duas"><div><h2>Despesas por categoria</h2>${tabCat('despesa',T.desp)}</div><div><h2>Receitas por categoria</h2>${tabCat('receita',T.rec)}</div></div>
+    <h2>Contas</h2>${tabContas}
+    ${tabFat?`<h2>Faturas de cartão que vencem no mês</h2>${tabFat}`:''}
+    ${tabDiv?`<h2>Dívidas e acertos</h2>${tabDiv}`:''}
+    <h2>Pendentes do mês</h2>${tabPend}
+    ${comLista?`<h2>Lançamentos do mês (${lista.length})</h2>${tabLista}`:''}
+    <div class="rod"><span>Gerenciador Financeiro do Dedé · v${APP_VERSION}</span><span>Desenvolvido por André Barros</span></div>`;
 }
 
 /* ---------- Cadastros ---------- */
