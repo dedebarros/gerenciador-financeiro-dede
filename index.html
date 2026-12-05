@@ -152,8 +152,9 @@ tr.dia td{background:#f9fafb;font-size:12px;font-weight:600;color:var(--mut);pad
 /* =========================================================
    Gerenciador Financeiro do Dedé
    ========================================================= */
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const CHANGELOG = [
+  {v:'1.4.0', d:'05/12/2026', itens:['Campos de valor com formato de dinheiro enquanto digita (ex.: 1.500,00), do jeito do app do banco: os números entram pelos centavos.','Ao clicar num campo de valor, o número fica selecionado para digitar por cima; colar “1500” ou “1.500,00” também funciona.']},
   {v:'1.3.0', d:'05/12/2026', itens:['Novo nome: Gerenciador Financeiro do Dedé.','Backup salvo direto numa pasta escolhida (a pasta “10 BACKUP DO GERENCIADOR FINANCEIRO DO DEDÉ” no Google Drive), sem passar por Downloads.','Publicado no GitHub Pages.']},
   {v:'1.2.0', d:'05/12/2026', itens:['Nova tela “Dívidas e acertos”: contas com pessoas (eu devo / me devem), com pagamento livre (paga quanto puder até zerar) ou parcelas fixas.','Saldo que falta, barra de progresso, histórico de pagamentos e “Quitada” automático ao zerar.','Resumo das dívidas no Painel; pagamentos marcados com 👤 nos lançamentos.','Nova categoria “Acertos com pessoas” nos dois perfis.']},
   {v:'1.1.0', d:'05/12/2026', itens:['Botão flutuante “+” de novo lançamento, fixo no canto da tela em todas as páginas (substitui o botão da barra lateral).']},
@@ -1041,6 +1042,28 @@ async function excluirCategoria(id){
   p.lanc.forEach(l => { if(l.cat===id) l.cat=null; }); p.recorrentes.forEach(x => { if(x.cat===id) x.cat=null; });
   p.categorias = p.categorias.filter(c => c.id!==id); save(); render(); toast('Categoria excluída');
 }
+
+/* ---------- máscara de dinheiro (todos os campos inputmode=decimal) ---------- */
+const ehDinheiro = el => el && el.tagName==='INPUT' && el.inputMode==='decimal';
+const podeNegativo = el => el.id==='c-saldo';
+function formataCampo(el, cents, neg){
+  el.value = cents ? (neg?'-':'') + (cents/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) : (neg?'-':'');
+  const n = el.value.length; try{ el.setSelectionRange(n,n); }catch(e){}
+}
+document.addEventListener('input', e => {
+  const el = e.target; if(!ehDinheiro(el)) return;
+  const neg = podeNegativo(el) && el.value.includes('-');
+  const dig = el.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,13);
+  formataCampo(el, dig ? parseInt(dig,10) : 0, neg);
+}, true);
+document.addEventListener('paste', e => {
+  const el = e.target; if(!ehDinheiro(el)) return;
+  e.preventDefault();
+  const txt = (e.clipboardData||window.clipboardData).getData('text') || '';
+  formataCampo(el, parseMoney(txt.replace('-','')), podeNegativo(el) && txt.trim().startsWith('-'));
+  el.dispatchEvent(new Event('input', {bubbles:true}));
+}, true);
+document.addEventListener('focusin', e => { if(ehDinheiro(e.target)) setTimeout(() => e.target.select(), 0); });
 
 /* ---------- teclado ---------- */
 document.addEventListener('keydown', e => {
