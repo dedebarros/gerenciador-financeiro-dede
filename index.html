@@ -157,8 +157,9 @@ tr.dia td{background:#f9fafb;font-size:12px;font-weight:600;color:var(--mut);pad
 /* =========================================================
    Gerenciador Financeiro do Dedé
    ========================================================= */
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 const CHANGELOG = [
+  {v:'1.7.0', d:'05/12/2026', itens:['Correção: em dívida com parcelas fixas, o “1º vencimento” agora acompanha a “Data da conta” (antes ficava preso em hoje + 1 mês).','A prévia mostra a data da 1ª e da última parcela antes de salvar.','Editar dívida parcelada: novo campo “Vencimento da próxima parcela”, que remarca todas as parcelas pendentes a partir dessa data.']},
   {v:'1.6.0', d:'05/12/2026', itens:['Painel com visão “Pessoal + Escritório” juntos (padrão): saldos, receitas, despesas, categorias, contas, cartões, dívidas e pendentes dos dois perfis.','Cada número total mostra quanto é do Pessoal e quanto é do Escritório.','Botão no Painel para alternar entre ver juntos ou só o perfil atual.']},
   {v:'1.5.0', d:'05/12/2026', itens:['Recorrente com prazo: ao cadastrar, escolha “até eu cancelar”, “por X meses” ou “até tal mês”.','Recorrentes mostram quando terminam e quantas cobranças faltam; botão “Encerrar neste mês”.','Recorrente que chegou ao fim vai sozinha para “Encerradas”.']},
   {v:'1.4.0', d:'05/12/2026', itens:['Campos de valor com formato de dinheiro enquanto digita (ex.: 1.500,00), do jeito do app do banco: os números entram pelos centavos.','Ao clicar num campo de valor, o número fica selecionado para digitar por cima; colar “1500” ou “1.500,00” também funciona.']},
@@ -625,6 +626,7 @@ function abrirDivida(id){
   if(!contasAtivas(p).length){ alert('Cadastre uma conta primeiro.'); return; }
   fd = ed ? {...ed} : {sentido:'devo', modo:'livre', pessoa:'', desc:'', total:0, data:todayISO(), parcelas:2, primeira:addMesesISO(todayISO(),1), cat:'', conta:(contasAtivas(p)[0]||{}).id, obs:''};
   const pessoas = [...new Set(p.dividas.map(d=>d.pessoa))];
+  const proxPend = ed ? lancDivida(p,ed).find(l => !l.pago) : null;
   abrirModal(`<h2>${ed?'Editar dívida / acerto':'Nova dívida / acerto'}</h2>
     ${ed ? `<p class="dica">${ed.sentido==='devo'?'Eu devo':'Me deve'} · ${ed.modo==='parcelas'?ed.parcelas+' parcelas fixas — as parcelas já geradas não mudam de valor; mudanças de nome, categoria e conta valem para as pendentes.':'pagamento livre'}</p>` : `
     <div class="seg seg2" id="d-sent">${[['devo','Eu devo'],['medevem','Me devem']].map(([v,t])=>`<button type="button" data-s="${v}" onclick="fd.sentido='${v}';syncDivida(true)">${t}</button>`).join('')}</div>`}
@@ -632,10 +634,12 @@ function abrirDivida(id){
     <label>Do que se trata<input id="d-desc" value="${esc(fd.desc)}" placeholder="Ex.: material da obra" autocomplete="off"></label></div>
     <datalist id="dl-pessoas">${pessoas.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
     <div class="row"><label>Valor total (R$)<input id="d-total" class="big" inputmode="decimal" value="${moneyIn(fd.total)}" placeholder="0,00" oninput="syncDivida()"></label>
-    <label>Data da conta<input type="date" id="d-data" value="${fd.data}"></label></div>
+    <label>Data da conta<input type="date" id="d-data" value="${fd.data}" onchange="if(!fd.primToque && $('#d-prim')) $('#d-prim').value=addMesesISO(this.value||todayISO(),1); syncDivida()"></label></div>
+    ${ed && ed.modo==='parcelas' && proxPend ? `<label>Vencimento da próxima parcela (${proxPend.parc?proxPend.parc[0]+'/'+proxPend.parc[1]:''})<input type="date" id="d-prox" value="${proxPend.data}"></label>
+    <p class="dica">Mudando essa data, todas as parcelas que faltam pagar são remarcadas: uma por mês, a partir dela.</p>` : ''}
     ${ed ? '' : `<div class="seg seg2" id="d-modo">${[['livre','Pagamento livre'],['parcelas','Parcelas fixas']].map(([v,t])=>`<button type="button" data-s="${v}" onclick="fd.modo='${v}';syncDivida()">${t}</button>`).join('')}</div>
     <div class="row" id="w-dparc"><label>Nº de parcelas<input type="number" id="d-n" min="2" max="120" value="${fd.parcelas}" oninput="syncDivida()"></label>
-    <label>1º vencimento<input type="date" id="d-prim" value="${fd.primeira}"></label></div>
+    <label>1º vencimento<input type="date" id="d-prim" value="${fd.primeira}" onchange="fd.primToque=true;syncDivida()"></label></div>
     <p class="dica" id="d-info"></p>`}
     <div class="row"><label>Categoria<select id="d-cat"></select></label>
     <label id="t-dconta">Conta<select id="d-conta">${p.contas.filter(c=>!c.arquivada||c.id===fd.conta).map(c=>`<option value="${c.id}" ${c.id===fd.conta?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label></div>
@@ -660,7 +664,7 @@ function syncDivida(trocouSentido, inicial){
   w.style.display = fd.modo==='parcelas' ? '' : 'none';
   const n = Math.max(2, +$('#d-n').value||2), v = parseMoney($('#d-total').value);
   $('#d-info').textContent = fd.modo==='parcelas'
-    ? (v ? `${n}× de ${fmt(Math.floor(v/n))}. Cada parcela vira um lançamento pendente no mês dela; você só marca como paga.` : 'Digite o valor total; ele será dividido nas parcelas.')
+    ? (v ? `${n}× de ${fmt(Math.floor(v/n))} — 1ª em ${dataBR($('#d-prim').value||todayISO())}, última em ${dataBR(addMesesISO($('#d-prim').value||todayISO(),n-1))}. Cada parcela vira um lançamento pendente; você só marca como paga.` : 'Digite o valor total; ele será dividido nas parcelas.')
     : 'Você registra cada pagamento quando fizer, no valor que der. A conta fecha sozinha quando zerar.';
 }
 function salvarDivida(id){
@@ -672,6 +676,8 @@ function salvarDivida(id){
   if(id){
     const d = byId(p.dividas,id); Object.assign(d, dados);
     p.lanc.forEach(l => { if(l.divida===id && !l.pago) Object.assign(l, {desc:descL(d), cat:d.cat, conta:d.conta}); });
+    const nova = $('#d-prox') && $('#d-prox').value;
+    if(nova){ lancDivida(p,d).filter(l => !l.pago).forEach((l,i) => { l.data = addMesesISO(nova,i); }); }
   } else {
     const d = {id:uid(), sentido:fd.sentido, modo:fd.modo, ...dados};
     if(d.modo==='parcelas'){
