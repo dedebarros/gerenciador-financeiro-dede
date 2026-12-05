@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerenciador Financeiro do Dedé</title>
+<style>
+:root{
+  --ac:#0f766e; --ac-soft:#ccfbf1;
+  --bg:#f5f6f8; --card:#fff; --tx:#1f2937; --mut:#6b7280; --ln:#e5e7eb;
+  --verde:#15803d; --verm:#b91c1c; --amar:#b45309;
+  --r:10px;
+}
+body.escritorio{ --ac:#4338ca; --ac-soft:#e0e7ff; }
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:var(--bg)}
+button,input,select{font:inherit;color:inherit}
+#app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+
+/* barra lateral */
+aside{background:#111827;color:#e5e7eb;display:flex;flex-direction:column;padding:18px 14px;position:sticky;top:0;height:100vh}
+.marca{font-size:20px;font-weight:700;letter-spacing:-.3px;color:#fff;padding:0 6px}
+.marca{font-size:17px !important;line-height:1.2}
+.marca span{display:block;color:var(--ac-soft)}
+.perfis{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#1f2937;border-radius:9px;padding:4px;margin:16px 0}
+.perfis button{border:0;background:transparent;color:#9ca3af;padding:7px 4px;border-radius:6px;cursor:pointer;font-weight:600;font-size:13px}
+.perfis button.on{background:var(--ac);color:#fff}
+nav{display:flex;flex-direction:column;gap:2px}
+nav button{border:0;background:transparent;color:#d1d5db;text-align:left;padding:9px 10px;border-radius:7px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+nav button:hover{background:#1f2937}
+nav button.on{background:#1f2937;color:#fff;box-shadow:inset 3px 0 0 var(--ac)}
+nav .badge{background:var(--verm);color:#fff;border-radius:10px;font-size:11px;padding:0 7px;font-weight:700}
+#fab{position:fixed;right:30px;bottom:30px;z-index:40;height:64px;min-width:64px;padding:0 20px 0 18px;border:0;border-radius:32px;background:var(--ac);color:#fff;
+  display:flex;align-items:center;gap:0;cursor:pointer;font-weight:700;font-size:15px;
+  box-shadow:0 8px 24px rgba(0,0,0,.28),0 0 0 4px rgba(255,255,255,.9);transition:transform .15s,box-shadow .15s,gap .2s}
+#fab .mais{font-size:36px;line-height:1;font-weight:400;margin-top:-3px}
+#fab .txt{max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .25s}
+#fab .txt kbd{opacity:.75;font-size:11px;font-family:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:0 5px;margin-left:6px}
+#fab:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(0,0,0,.32),0 0 0 4px rgba(255,255,255,.9);gap:10px}
+#fab:hover .txt{max-width:220px}
+#fab:active{transform:scale(.96)}
+.credito{margin-top:auto;font-size:11px;color:#6b7280;padding:0 6px}
+
+/* área principal */
+main{padding:24px 32px 120px;max-width:1200px;width:100%}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+h1{font-size:22px;margin:0;letter-spacing:-.3px}
+h1 .tag{font-size:12px;font-weight:600;color:var(--ac);background:var(--ac-soft);padding:2px 8px;border-radius:20px;vertical-align:middle;margin-left:8px}
+h2{font-size:15px;margin:0 0 12px}
+.mesnav{display:flex;align-items:center;gap:6px}
+.mesnav b{min-width:150px;text-align:center}
+.btn{border:1px solid var(--ln);background:#fff;padding:7px 12px;border-radius:7px;cursor:pointer}
+.btn:hover{border-color:#cbd5e1}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+.btn.perigo{color:var(--verm)}
+.btn.peq{padding:3px 9px;font-size:12px}
+.btn.ic{padding:6px 10px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:var(--r);padding:16px 18px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g2{grid-template-columns:1fr 1fr}
+.g32{grid-template-columns:3fr 2fr}
+.kpi .rot{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.kpi .val{font-size:22px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .sub{color:var(--mut);font-size:12px;margin-top:2px}
+.pos{color:var(--verde)} .neg{color:var(--verm)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mut{color:var(--mut)}
+.vazio{color:var(--mut);text-align:center;padding:28px 10px}
+.aviso{background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:10px 14px;border-radius:8px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+
+/* listas e tabelas */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--ln)}
+td{padding:9px 10px;border-bottom:1px solid #f1f2f4;vertical-align:middle}
+tr.click{cursor:pointer} tr.click:hover td{background:#fafafa}
+td.r,th.r{text-align:right}
+tr.dia td{background:#f9fafb;font-size:12px;font-weight:600;color:var(--mut);padding:6px 10px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 9px;border-radius:20px;background:#f3f4f6;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.pill{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;white-space:nowrap}
+.pill.paga{background:#dcfce7;color:#166534}.pill.aberta{background:#dbeafe;color:#1e40af}
+.pill.fechada{background:#fef3c7;color:#92400e}.pill.vencida{background:#fee2e2;color:#991b1b}.pill.vazia{background:#f3f4f6;color:#6b7280}
+.st{border:1.5px solid #d1d5db;background:#fff;width:24px;height:24px;border-radius:50%;cursor:pointer;color:transparent;font-size:13px;line-height:1;padding:0}
+.st.ok{background:var(--verde);border-color:var(--verde);color:#fff}
+.st:hover{border-color:var(--verde)}
+.mini{font-size:11px;color:var(--mut);margin-left:6px}
+.linha{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f1f2f4;gap:10px}
+.linha:last-child{border-bottom:0}
+.barra{height:8px;background:#f1f2f4;border-radius:5px;overflow:hidden;margin-top:5px}
+.barra div{height:100%;background:var(--ac);border-radius:5px}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filtros input,.filtros select{border:1px solid var(--ln);border-radius:7px;padding:7px 10px;background:#fff}
+.filtros input{min-width:220px}
+.totais{display:flex;gap:24px;justify-content:flex-end;padding:12px 10px 0;font-size:13px}
+.abas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.abas button{border:1px solid var(--ln);background:#fff;border-radius:20px;padding:6px 14px;cursor:pointer}
+.abas button.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+.secao{margin-top:22px}
+.secao h3{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);margin:0 0 8px}
+
+/* modal */
+#modal-root .fundo{position:fixed;inset:0;background:rgba(17,24,39,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:7vh;z-index:50}
+.modal{background:#fff;border-radius:12px;width:min(560px,94vw);padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.25);max-height:86vh;overflow:auto}
+.modal h2{font-size:17px;margin-bottom:14px}
+.modal label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:10px}
+.modal label input:not([type=checkbox]),.modal label select{display:block;width:100%;margin-top:4px;border:1px solid #d1d5db;border-radius:7px;padding:8px 10px;font-size:14px;color:var(--tx);background:#fff;font-weight:400}
+.modal input:focus,.modal select:focus{outline:2px solid var(--ac-soft);border-color:var(--ac)}
+.modal .big{font-size:24px !important;font-weight:700 !important;font-variant-numeric:tabular-nums}
+.modal .row{display:flex;gap:10px}.modal .row>*{flex:1}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#f3f4f6;padding:4px;border-radius:9px;margin-bottom:14px}
+.seg button{border:0;background:transparent;padding:7px;border-radius:6px;cursor:pointer;font-weight:600;color:var(--mut)}
+.seg button.on[data-t=despesa]{background:#fff;color:var(--verm);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.seg button.on[data-t=receita]{background:#fff;color:var(--verde);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.seg button.on[data-t=transferencia]{background:#fff;color:#1d4ed8;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.rapidos{display:flex;gap:4px;align-items:flex-end;padding-bottom:10px;flex:0 0 auto !important}
+.chk{display:flex !important;align-items:center;gap:8px;font-size:14px !important;color:var(--tx) !important;font-weight:500 !important}
+.chk input{width:17px;height:17px}
+.modal footer{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;align-items:center}
+.modal footer .esq{margin-right:auto}
+.dica{font-size:12px;color:var(--mut);margin:-4px 0 10px}
+.cards-div{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.cards-div .card{cursor:pointer;transition:border-color .15s}.cards-div .card:hover{border-color:#cbd5e1}
+.seg2{grid-template-columns:1fr 1fr}
+.seg button.on[data-s]{background:#fff;color:var(--ac);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:#111827;color:#fff;padding:10px 18px;border-radius:8px;transition:.25s;z-index:60;font-weight:500}
+#toast.on{transform:translateX(-50%) translateY(0)}
+.cor-in{width:44px !important;height:36px;padding:2px !important}
+@media (max-width:820px){
+  #app{grid-template-columns:1fr} aside{position:static;height:auto}
+  .g4{grid-template-columns:1fr 1fr}.g2,.g32{grid-template-columns:1fr} main{padding:16px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div class="marca">Gerenciador Financeiro<span>do Dedé</span></div>
+    <div class="perfis" id="perfis"></div>
+    <nav id="nav"></nav>
+    <div class="credito" id="credito"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<button id="fab" onclick="abrirLanc()" title="Novo lançamento (tecla N)" aria-label="Novo lançamento"><span class="mais">+</span><span class="txt">Novo lançamento <kbd>N</kbd></span></button>
+<div id="modal-root"></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   Gerenciador Financeiro do Dedé
+   ========================================================= */
+const APP_VERSION = '1.3.0';
+const CHANGELOG = [
+  {v:'1.3.0', d:'05/12/2026', itens:['Novo nome: Gerenciador Financeiro do Dedé.','Backup salvo direto numa pasta escolhida (a pasta “10 BACKUP DO GERENCIADOR FINANCEIRO DO DEDÉ” no Google Drive), sem passar por Downloads.','Publicado no GitHub Pages.']},
+  {v:'1.2.0', d:'05/12/2026', itens:['Nova tela “Dívidas e acertos”: contas com pessoas (eu devo / me devem), com pagamento livre (paga quanto puder até zerar) ou parcelas fixas.','Saldo que falta, barra de progresso, histórico de pagamentos e “Quitada” automático ao zerar.','Resumo das dívidas no Painel; pagamentos marcados com 👤 nos lançamentos.','Nova categoria “Acertos com pessoas” nos dois perfis.']},
+  {v:'1.1.0', d:'05/12/2026', itens:['Botão flutuante “+” de novo lançamento, fixo no canto da tela em todas as páginas (substitui o botão da barra lateral).']},
+  {v:'1.0.0', d:'05/12/2026', itens:[
+    'Primeira versão (Fase 1).',
+    'Perfis Pessoal e Escritório totalmente separados.',
+    'Contas com saldo atual e previsto; cartões com fatura (fechamento, vencimento, limite, pagamento).',
+    'Despesa, receita e transferência; parcelamento e lançamentos recorrentes mensais.',
+    'Telas: Painel do mês, Lançamentos com filtros, Cartões, A pagar/receber, Recorrentes, Cadastros.',
+    'Backup: exportar e importar arquivo .json.'
+  ]}
+];
+const STORE = 'caixa-gestor-v1', UIKEY = 'caixa-gestor-ui';
+const PERFIS = {pessoal:'Pessoal', escritorio:'Escritório'};
+const TIPOS_CONTA = {corrente:'Conta corrente', poupanca:'Poupança', dinheiro:'Dinheiro / carteira', investimento:'Investimento'};
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const PALETA = ['#ef4444','#f97316','#eab308','#22c55e','#14b8a6','#3b82f6','#8b5cf6','#ec4899','#64748b','#0ea5e9','#a16207','#84cc16','#06b6d4','#d946ef'];
+
+/* ---------- utilitários ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+function todayISO(){ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+const ymNow = () => todayISO().slice(0,7);
+function addYm(ym,n){ let [y,m]=ym.split('-').map(Number); m+=n; y+=Math.floor((m-1)/12); m=((m-1)%12+12)%12+1; return y+'-'+pad(m); }
+function diasNoMes(ym){ const [y,m]=ym.split('-').map(Number); return new Date(y,m,0).getDate(); }
+function dataNoMes(ym,dia){ return ym+'-'+pad(Math.min(dia, diasNoMes(ym))); }
+function addMesesISO(iso,n){ return dataNoMes(addYm(iso.slice(0,7),n), +iso.slice(8,10)); }
+function ymLabel(ym){ const [y,m]=ym.split('-'); const n=MESES[m-1]; return n[0].toUpperCase()+n.slice(1)+' de '+y; }
+function ymCurto(ym){ const [y,m]=ym.split('-'); return MESES[m-1].slice(0,3)+'/'+y; }
+function dataBR(iso){ if(!iso) return ''; const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y; }
+function diaSemana(iso){ const [y,m,d]=iso.split('-').map(Number); return ['domingo','segunda','terça','quarta','quinta','sexta','sábado'][new Date(y,m-1,d).getDay()]; }
+const BRL = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const fmt = c => BRL.format((c||0)/100);
+function parseMoney(s){
+  s = String(s||'').replace(/[^\d,.\-]/g,'');
+  if(!s) return 0;
+  if(s.includes(',')) s = s.replace(/\./g,'').replace(',','.');
+  else if((s.match(/\./g)||[]).length>1 || /^\d{1,3}\.\d{3}$/.test(s)) s = s.replace(/\./g,'');
+  const n = parseFloat(s); return isNaN(n) ? 0 : Math.round(n*100);
+}
+const moneyIn = c => c ? (c/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) : '';
+const byId = (arr,id) => arr.find(x => x.id===id);
+
+/* ---------- estado ---------- */
+function perfilVazio(tipo){
+  const P = {contas:[], cartoes:[], categorias:[], lanc:[], recorrentes:[]};
+  const desp = tipo==='pessoal'
+    ? ['Moradia','Mercado','Alimentação fora','Transporte','Saúde','Educação','Lazer','Vestuário','Assinaturas','Contas da casa','Impostos e taxas','Presentes e doações','Outros']
+    : ['Aluguel / sala','Custas e emolumentos','Software e sistemas','Anuidade OAB / CRECI','Impostos (DAS, ISS, carnê-leão)','Contador','Marketing e anúncios','Material de escritório','Deslocamento','Telefone e internet','Repasses a parceiros','Outros'];
+  const rec = tipo==='pessoal'
+    ? ['Pró-labore / retirada','Salário','Rendimentos','Reembolsos','Outros']
+    : ['Honorários advocatícios','Comissão de corretagem','Despachante','Avaliação / PTAM','Consultoria','Outros'];
+  desp.forEach((n,i) => P.categorias.push({id:uid(), nome:n, tipo:'despesa', cor:PALETA[i%PALETA.length]}));
+  rec.forEach((n,i)  => P.categorias.push({id:uid(), nome:n, tipo:'receita', cor:PALETA[(i+3)%PALETA.length]}));
+  P.contas.push({id:uid(), nome: tipo==='pessoal'?'Conta principal':'Conta do escritório', tipo:'corrente', saldoInicial:0, cor: tipo==='pessoal'?'#0f766e':'#4338ca', arquivada:false});
+  return P;
+}
+function novoEstado(){ return {versao:1, criadoEm:todayISO(), ultimoBackup:null, perfis:{pessoal:perfilVazio('pessoal'), escritorio:perfilVazio('escritorio')}}; }
+function migrar(s){
+  for(const k of Object.keys(PERFIS)){
+    const p = s.perfis[k];
+    p.recorrentes = p.recorrentes || []; p.dividas = p.dividas || [];
+    if(!s.migr12) ['despesa','receita'].forEach(t => { if(!p.categorias.some(c => c.nome==='Acertos com pessoas' && c.tipo===t)) p.categorias.push({id:uid(), nome:'Acertos com pessoas', tipo:t, cor:'#f59e0b'}); });
+  }
+  s.migr12 = true; return s;
+}
+function load(){ try{ const s=JSON.parse(localStorage.getItem(STORE)); if(s && s.perfis){ migrar(s); localStorage.setItem(STORE, JSON.stringify(s)); return s; } }catch(e){} const n=migrar(novoEstado()); localStorage.setItem(STORE, JSON.stringify(n)); return n; }
+function save(){ localStorage.setItem(STORE, JSON.stringify(S)); }
+let S = load();
+let ui = Object.assign({perfil:'pessoal', tela:'painel'}, JSON.parse(localStorage.getItem(UIKEY)||'{}'));
+ui.mes = ymNow(); ui.f = {busca:'', tipo:'', onde:'', cat:'', status:''}; ui.fatura = {};
+function saveUI(){ localStorage.setItem(UIKEY, JSON.stringify({perfil:ui.perfil, tela:ui.tela, cartao:ui.cartao})); }
+const P = () => S.perfis[ui.perfil];
+
+/* ---------- regras de negócio ---------- */
+const contasAtivas = p => p.contas.filter(c => !c.arquivada);
+const catsDo = (p,tipo) => p.categorias.filter(c => c.tipo===tipo);
+
+// Fatura identificada pelo mês de vencimento (AAAA-MM)
+function faturaDe(k, iso){
+  const ym = iso.slice(0,7), d = +iso.slice(8,10);
+  const fech = d >= k.fechamento ? addYm(ym,1) : ym;
+  return k.vencimento > k.fechamento ? fech : addYm(fech,1);
+}
+const fechamentoFatura = (k,vym) => dataNoMes(k.vencimento > k.fechamento ? vym : addYm(vym,-1), k.fechamento);
+const vencimentoFatura = (k,vym) => dataNoMes(vym, k.vencimento);
+const itensFatura = (p,k,vym) => p.lanc.filter(l => l.cartao===k.id && l.tipo!=='pagfatura' && faturaDe(k,l.data)===vym);
+const totalFatura = (p,k,vym) => itensFatura(p,k,vym).reduce((s,l) => s + (l.tipo==='despesa' ? l.valor : -l.valor), 0);
+const pagoFatura = (p,k,vym) => p.lanc.filter(l => l.tipo==='pagfatura' && l.cartao===k.id && l.fatura===vym).reduce((s,l) => s+l.valor, 0);
+function statusFatura(p,k,vym){
+  const t = totalFatura(p,k,vym), pg = pagoFatura(p,k,vym), hoje = todayISO();
+  if(t<=0 && pg<=0) return {cod:'vazia', txt:'Sem lançamentos'};
+  if(pg >= t) return {cod:'paga', txt:'Paga'};
+  if(hoje > vencimentoFatura(k,vym)) return {cod:'vencida', txt:'Vencida'};
+  if(hoje >= fechamentoFatura(k,vym)) return {cod:'fechada', txt:'Fechada'};
+  return {cod:'aberta', txt:'Aberta'};
+}
+function limiteUsado(p,k){
+  let s=0;
+  for(const l of p.lanc){ if(l.cartao!==k.id) continue;
+    if(l.tipo==='despesa') s+=l.valor; else s-=l.valor; }   // receita (estorno) e pagamento liberam limite
+  return Math.max(0,s);
+}
+function efeitoConta(l, contaId){
+  if(l.tipo==='transferencia'){ if(l.conta===contaId) return -l.valor; if(l.destino===contaId) return l.valor; return 0; }
+  if(l.conta!==contaId) return 0;
+  return l.tipo==='receita' ? l.valor : -l.valor;
+}
+// saldo atual = só o que já foi efetivado; previsto = tudo até a data
+const saldoAtual = (p,c) => p.lanc.reduce((s,l) => l.pago ? s+efeitoConta(l,c.id) : s, c.saldoInicial||0);
+const saldoPrevisto = (p,c,ate) => p.lanc.reduce((s,l) => l.data<=ate ? s+efeitoConta(l,c.id) : s, c.saldoInicial||0);
+
+function resumoMes(p, ym){
+  const r = {rec:0, desp:0, recPend:0, despPend:0, porCat:{}};
+  for(const l of p.lanc){
+    if(l.data.slice(0,7)!==ym) continue;
+    if(l.tipo==='despesa'){ r.desp+=l.valor; if(!l.cartao && !l.pago) r.despPend+=l.valor; r.porCat[l.cat]=(r.porCat[l.cat]||0)+l.valor; }
+    else if(l.tipo==='receita' && l.cartao){ r.desp-=l.valor; r.porCat[l.cat]=(r.porCat[l.cat]||0)-l.valor; }
+    else if(l.tipo==='receita'){ r.rec+=l.valor; if(!l.pago) r.recPend+=l.valor; }
+  }
+  r.res = r.rec - r.desp; return r;
+}
+
+// gera as ocorrências dos recorrentes até o mês visto (no mínimo o mês que vem, no máximo 12 meses à frente)
+function materializar(p){
+  let ate = [ui.mes, addYm(ymNow(),1)].sort().pop();
+  const lim = addYm(ymNow(),12); if(ate>lim) ate=lim;
+  let mudou=false;
+  for(const r of p.recorrentes){
+    for(let ym=r.inicio; ym<=ate && (!r.fim || ym<=r.fim); ym=addYm(ym,1)){
+      if((r.pular||[]).includes(ym)) continue;
+      if(p.lanc.some(l => l.rec===r.id && l.recYm===ym)) continue;
+      p.lanc.push({id:uid(), tipo:r.tipo, desc:r.desc, valor:r.valor, data:dataNoMes(ym,r.dia), cat:r.cat,
+        conta:r.conta||null, cartao:r.cartao||null, destino:null, pago:!!r.cartao, rec:r.id, recYm:ym, obs:''});
+      mudou=true;
+    }
+  }
+  return mudou;
+}
+const nomeOnde = (p,l) => l.cartao ? '💳 '+(byId(p.cartoes,l.cartao)||{nome:'?'}).nome : (byId(p.contas,l.conta)||{nome:'?'}).nome;
+const descComParc = l => esc(l.desc) + (l.parc ? ` <span class="mini">${l.parc[0]}/${l.parc[1]}</span>` : '') + (l.rec ? ' <span class="mini" title="Recorrente">↻</span>' : '') + (l.divida ? ' <span class="mini" title="Dívida / acerto com pessoa">👤</span>' : '');
+function chipCat(p,id){ const c=byId(p.categorias,id); return c ? `<span class="chip"><i style="background:${c.cor}"></i>${esc(c.nome)}</span>` : '<span class="chip">Sem categoria</span>'; }
+function pendencias(p){ const h=todayISO(); return p.lanc.filter(l => !l.pago && !l.cartao && l.data<=h).length; }
+
+/* ---------- render geral ---------- */
+const TELAS = [['painel','Painel'],['lanc','Lançamentos'],['cartoes','Cartões'],['apagar','A pagar / receber'],['recorrentes','Recorrentes'],['dividas','Dívidas e acertos'],['cadastros','Cadastros'],['backup','Backup e versão']];
+function render(){
+  const p = P();
+  if(materializar(p)) save();
+  document.body.className = ui.perfil;
+  $('#perfis').innerHTML = Object.entries(PERFIS).map(([k,n]) => `<button class="${k===ui.perfil?'on':''}" onclick="trocarPerfil('${k}')">${n}</button>`).join('');
+  const pend = pendencias(p);
+  $('#nav').innerHTML = TELAS.map(([k,n]) => `<button class="${k===ui.tela?'on':''}" onclick="irPara('${k}')">${n}${k==='apagar'&&pend?`<span class="badge">${pend}</span>`:''}</button>`).join('');
+  $('#credito').innerHTML = `Desenvolvido por André Barros<br>v${APP_VERSION}`;
+  const f = {painel:telaPainel, lanc:telaLanc, cartoes:telaCartoes, apagar:telaAPagar, recorrentes:telaRecorrentes, dividas:telaDividas, cadastros:telaCadastros, backup:telaBackup}[ui.tela] || telaPainel;
+  $('#main').innerHTML = f(p);
+}
+function trocarPerfil(k){ ui.perfil=k; ui.f={busca:'',tipo:'',onde:'',cat:'',status:''}; ui.cartao=null; saveUI(); render(); }
+function irPara(t){ ui.tela=t; saveUI(); render(); window.scrollTo(0,0); }
+function mudaMes(n){ ui.mes = n===0 ? ymNow() : addYm(ui.mes,n); render(); }
+const mesNav = () => `<div class="mesnav"><button class="btn ic" onclick="mudaMes(-1)" title="Mês anterior (←)">‹</button><b>${ymLabel(ui.mes)}</b><button class="btn ic" onclick="mudaMes(1)" title="Próximo mês (→)">›</button>${ui.mes!==ymNow()?'<button class="btn peq" onclick="mudaMes(0)">Hoje</button>':''}</div>`;
+const titulo = t => `<h1>${t}<span class="tag">${PERFIS[ui.perfil]}</span></h1>`;
+
+/* ---------- Painel ---------- */
+function telaPainel(p){
+  const r = resumoMes(p, ui.mes);
+  const fimMes = dataNoMes(ui.mes, 31);
+  const contas = contasAtivas(p);
+  const totAtual = contas.reduce((s,c) => s+saldoAtual(p,c), 0);
+  const totPrev = contas.reduce((s,c) => s+saldoPrevisto(p,c,fimMes), 0);
+  let aviso = '';
+  const diasSemBackup = S.ultimoBackup ? Math.floor((new Date(todayISO()) - new Date(S.ultimoBackup))/864e5) : null;
+  const temDados = S.perfis.pessoal.lanc.length + S.perfis.escritorio.lanc.length > 0;
+  if(temDados && (diasSemBackup===null || diasSemBackup>=7))
+    aviso = `<div class="aviso"><span>${diasSemBackup===null?'Você ainda não fez nenhum backup.':`Último backup há ${diasSemBackup} dias.`} Os dados ficam só neste navegador.</span><button class="btn peq" onclick="exportar()">Fazer backup agora</button></div>`;
+
+  const cats = Object.entries(r.porCat).filter(([,v]) => v>0).sort((a,b) => b[1]-a[1]);
+  const maxCat = cats.length ? cats[0][1] : 1;
+  const catHtml = cats.length ? cats.slice(0,10).map(([id,v]) => {
+    const c = byId(p.categorias,id) || {nome:'Sem categoria', cor:'#9ca3af'};
+    return `<div style="margin-bottom:11px"><div style="display:flex;justify-content:space-between"><span><span class="chip"><i style="background:${c.cor}"></i>${esc(c.nome)}</span></span><span class="num">${fmt(v)} <span class="mut" style="font-size:12px">${Math.round(v/r.desp*100)}%</span></span></div><div class="barra"><div style="width:${(v/maxCat*100).toFixed(1)}%;background:${c.cor}"></div></div></div>`;
+  }).join('') : '<div class="vazio">Nenhuma despesa neste mês.</div>';
+
+  const contasHtml = contas.length ? contas.map(c => `<div class="linha"><span><span class="chip"><i style="background:${c.cor}"></i>${esc(c.nome)}</span></span><span style="text-align:right"><b class="num ${saldoAtual(p,c)<0?'neg':''}">${fmt(saldoAtual(p,c))}</b><br><span class="mut num" style="font-size:12px">previsto ${fmt(saldoPrevisto(p,c,fimMes))}</span></span></div>`).join('') : '<div class="vazio">Nenhuma conta.</div>';
+
+  const cartHtml = p.cartoes.length ? p.cartoes.map(k => {
+    const vym = ui.mes===ymNow() ? faturaDe(k,todayISO()) : ui.mes;
+    const st = statusFatura(p,k,vym);
+    return `<div class="linha" style="cursor:pointer" onclick="ui.cartao='${k.id}';ui.fatura['${k.id}']='${vym}';irPara('cartoes')"><span>💳 ${esc(k.nome)}<br><span class="mut" style="font-size:12px">fatura ${ymCurto(vym)} · vence ${dataBR(vencimentoFatura(k,vym)).slice(0,5)}</span></span><span style="text-align:right"><b class="num">${fmt(totalFatura(p,k,vym))}</b><br><span class="pill ${st.cod}">${st.txt}</span></span></div>`;
+  }).join('') : '<div class="vazio">Nenhum cartão. <a href="#" onclick="irPara(\'cadastros\');return false">Cadastrar</a></div>';
+
+  const h = todayISO();
+  const prox = p.lanc.filter(l => !l.pago && !l.cartao && l.data.slice(0,7)<=ui.mes).sort((a,b) => a.data.localeCompare(b.data)).slice(0,8);
+  const proxHtml = prox.length ? prox.map(l => `<div class="linha"><span>${descComParc(l)}<br><span class="${l.data<h?'neg':'mut'}" style="font-size:12px">${l.data<h?'venceu ':''}${dataBR(l.data)}</span></span><span style="display:flex;gap:10px;align-items:center"><b class="num ${l.tipo==='receita'?'pos':'neg'}">${fmt(l.valor)}</b><button class="st" title="Marcar como ${l.tipo==='receita'?'recebido':'pago'}" onclick="alternaPago('${l.id}')">✓</button></span></div>`).join('') : '<div class="vazio">Nada pendente. 👌</div>';
+
+  return `<div class="topo">${titulo('Painel')}${mesNav()}</div>${aviso}
+  <div class="grid g4">
+    <div class="card kpi"><div class="rot">Saldo em contas</div><div class="val ${totAtual<0?'neg':''}">${fmt(totAtual)}</div><div class="sub">previsto no fim do mês: ${fmt(totPrev)}</div></div>
+    <div class="card kpi"><div class="rot">Receitas do mês</div><div class="val pos">${fmt(r.rec)}</div><div class="sub">${r.recPend?`a receber: ${fmt(r.recPend)}`:'tudo recebido'}</div></div>
+    <div class="card kpi"><div class="rot">Despesas do mês</div><div class="val neg">${fmt(r.desp)}</div><div class="sub">${r.despPend?`a pagar: ${fmt(r.despPend)}`:'inclui compras no cartão'}</div></div>
+    <div class="card kpi"><div class="rot">Resultado</div><div class="val ${r.res<0?'neg':'pos'}">${fmt(r.res)}</div><div class="sub">receitas − despesas</div></div>
+  </div>
+  <div class="grid g32" style="margin-top:16px">
+    <div class="card"><h2>Para onde foi o dinheiro</h2>${catHtml}</div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><h2>Contas</h2>${contasHtml}</div>
+      <div class="card"><h2>Cartões</h2>${cartHtml}</div>
+      ${resumoDividasPainel(p)}
+      <div class="card"><h2>Pendentes até este mês</h2>${proxHtml}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Lançamentos ---------- */
+function filtrarLanc(p){
+  const f = ui.f, b = f.busca.trim().toLowerCase();
+  return p.lanc.filter(l => {
+    if(l.data.slice(0,7)!==ui.mes) return false;
+    if(f.tipo && l.tipo!==f.tipo) return false;
+    if(f.onde){ const [t,id]=f.onde.split(':'); if(t==='c' && l.conta!==id && l.destino!==id) return false; if(t==='k' && l.cartao!==id) return false; }
+    if(f.cat && l.cat!==f.cat) return false;
+    if(f.status==='pend' && (l.pago || l.cartao)) return false;
+    if(f.status==='ok' && !l.pago) return false;
+    if(b && !(l.desc.toLowerCase().includes(b) || (l.obs||'').toLowerCase().includes(b))) return false;
+    return true;
+  }).sort((a,b) => b.data.localeCompare(a.data));
+}
+function setF(k,v){ ui.f[k]=v; render(); if(k==='busca'){ const i=$('#busca'); i.focus(); i.setSelectionRange(v.length,v.length); } }
+function telaLanc(p){
+  const lista = filtrarLanc(p), f = ui.f;
+  let rec=0, desp=0;
+  lista.forEach(l => { if(l.tipo==='receita' && !l.cartao) rec+=l.valor; else if(l.tipo==='despesa') desp+=l.valor; else if(l.tipo==='receita') desp-=l.valor; });
+  const optOnde = `<option value="">Todas as contas e cartões</option>${p.contas.map(c=>`<option value="c:${c.id}" ${f.onde==='c:'+c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}${p.cartoes.map(k=>`<option value="k:${k.id}" ${f.onde==='k:'+k.id?'selected':''}>💳 ${esc(k.nome)}</option>`).join('')}`;
+  const optCat = `<option value="">Todas as categorias</option>${p.categorias.map(c=>`<option value="${c.id}" ${f.cat===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}`;
+  let linhas='', diaAtual='';
+  for(const l of lista){
+    if(l.data!==diaAtual){ diaAtual=l.data; linhas += `<tr class="dia"><td colspan="6">${dataBR(l.data)} · ${diaSemana(l.data)}</td></tr>`; }
+    let valor, cls;
+    if(l.tipo==='transferencia'){ valor=fmt(l.valor); cls='mut'; }
+    else if(l.tipo==='pagfatura'){ valor='−'+fmt(l.valor); cls='mut'; }
+    else if(l.tipo==='receita'){ valor='+'+fmt(l.valor); cls='pos'; }
+    else { valor='−'+fmt(l.valor); cls='neg'; }
+    const onde = l.tipo==='transferencia' ? `${esc((byId(p.contas,l.conta)||{}).nome||'?')} → ${esc((byId(p.contas,l.destino)||{}).nome||'?')}` : esc(nomeOnde(p,l));
+    const cat = l.tipo==='transferencia' ? '<span class="chip">Transferência</span>' : l.tipo==='pagfatura' ? '<span class="chip">Pagamento de fatura</span>' : chipCat(p,l.cat);
+    const st = l.cartao && l.tipo!=='pagfatura' ? `<span class="mini" title="Fatura">fat. ${ymCurto(faturaDe(byId(p.cartoes,l.cartao)||{fechamento:1,vencimento:10},l.data))}</span>` : `<button class="st ${l.pago?'ok':''}" title="${l.pago?'Efetivado — clique para desfazer':'Pendente — clique para efetivar'}" onclick="event.stopPropagation();alternaPago('${l.id}')">✓</button>`;
+    linhas += `<tr class="click" onclick="abrirLanc('${l.id}')"><td>${descComParc(l)}${l.obs?`<div class="mini" style="margin:0">${esc(l.obs)}</div>`:''}</td><td>${cat}</td><td class="mut">${onde}</td><td class="r num ${cls}">${valor}</td><td class="r">${st}</td></tr>`;
+  }
+  return `<div class="topo">${titulo('Lançamentos')}${mesNav()}</div>
+  <div class="filtros">
+    <input id="busca" placeholder="Buscar descrição…" value="${esc(f.busca)}" oninput="setF('busca',this.value)">
+    <select onchange="setF('tipo',this.value)"><option value="">Todos os tipos</option>${[['despesa','Despesas'],['receita','Receitas'],['transferencia','Transferências'],['pagfatura','Pagamentos de fatura']].map(([v,t])=>`<option value="${v}" ${f.tipo===v?'selected':''}>${t}</option>`).join('')}</select>
+    <select onchange="setF('onde',this.value)">${optOnde}</select>
+    <select onchange="setF('cat',this.value)">${optCat}</select>
+    <select onchange="setF('status',this.value)"><option value="">Pagos e pendentes</option><option value="pend" ${f.status==='pend'?'selected':''}>Só pendentes</option><option value="ok" ${f.status==='ok'?'selected':''}>Só efetivados</option></select>
+    ${(f.busca||f.tipo||f.onde||f.cat||f.status)?'<button class="btn" onclick="ui.f={busca:\'\',tipo:\'\',onde:\'\',cat:\'\',status:\'\'};render()">Limpar filtros</button>':''}
+  </div>
+  <div class="card" style="padding:6px 8px 12px">
+    ${lista.length ? `<table><thead><tr><th>Descrição</th><th>Categoria</th><th>Conta / cartão</th><th class="r">Valor</th><th class="r" style="width:70px">Status</th></tr></thead><tbody>${linhas}</tbody></table>
+    <div class="totais"><span>Receitas <b class="pos num">${fmt(rec)}</b></span><span>Despesas <b class="neg num">${fmt(desp)}</b></span><span>Saldo <b class="num ${rec-desp<0?'neg':'pos'}">${fmt(rec-desp)}</b></span></div>`
+    : `<div class="vazio">Nenhum lançamento ${f.busca||f.tipo||f.onde||f.cat||f.status?'com esses filtros':'neste mês'}.<br><br><button class="btn pri" onclick="abrirLanc()">+ Novo lançamento</button></div>`}
+  </div>`;
+}
+function alternaPago(id){
+  const l = byId(P().lanc,id); if(!l) return;
+  l.pago = !l.pago; save(); render();
+  toast(l.pago ? (l.tipo==='receita'?'Marcado como recebido':'Marcado como pago') : 'Voltou para pendente');
+}
+
+/* ---------- Cartões ---------- */
+function telaCartoes(p){
+  if(!p.cartoes.length) return `<div class="topo">${titulo('Cartões')}</div><div class="card vazio">Nenhum cartão cadastrado no perfil ${PERFIS[ui.perfil]}.<br><br><button class="btn pri" onclick="abrirCartao()">+ Cadastrar cartão</button></div>`;
+  if(!byId(p.cartoes,ui.cartao)) ui.cartao = p.cartoes[0].id;
+  const k = byId(p.cartoes,ui.cartao);
+  const vym = ui.fatura[k.id] || faturaDe(k,todayISO());
+  const itens = itensFatura(p,k,vym).sort((a,b) => b.data.localeCompare(a.data));
+  const tot = totalFatura(p,k,vym), pg = pagoFatura(p,k,vym), st = statusFatura(p,k,vym);
+  const usado = limiteUsado(p,k);
+  const pags = p.lanc.filter(l => l.tipo==='pagfatura' && l.cartao===k.id && l.fatura===vym);
+  return `<div class="topo">${titulo('Cartões')}<button class="btn" onclick="abrirCartao()">+ Novo cartão</button></div>
+  <div class="abas">${p.cartoes.map(c=>`<button class="${c.id===k.id?'on':''}" onclick="ui.cartao='${c.id}';saveUI();render()">💳 ${esc(c.nome)}</button>`).join('')}</div>
+  <div class="grid g32">
+    <div class="card">
+      <div class="topo" style="margin-bottom:12px">
+        <div class="mesnav"><button class="btn ic" onclick="ui.fatura['${k.id}']='${addYm(vym,-1)}';render()">‹</button><b>Fatura de ${ymLabel(vym)}</b><button class="btn ic" onclick="ui.fatura['${k.id}']='${addYm(vym,1)}';render()">›</button></div>
+        <span class="pill ${st.cod}">${st.txt}</span>
+      </div>
+      ${itens.length ? `<table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th class="r">Valor</th></tr></thead><tbody>${itens.map(l=>`<tr class="click" onclick="abrirLanc('${l.id}')"><td class="mut num">${dataBR(l.data).slice(0,5)}</td><td>${descComParc(l)}</td><td>${chipCat(p,l.cat)}</td><td class="r num ${l.tipo==='receita'?'pos':''}">${l.tipo==='receita'?'−':''}${fmt(l.valor)}</td></tr>`).join('')}</tbody></table>` : '<div class="vazio">Nenhuma compra nesta fatura.</div>'}
+      <div style="margin-top:12px"><button class="btn" onclick="abrirLanc(null,{cartao:'${k.id}'})">+ Compra neste cartão</button></div>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card">
+        <div class="kpi"><div class="rot">Total da fatura</div><div class="val">${fmt(tot)}</div>
+        <div class="sub">fecha ${dataBR(fechamentoFatura(k,vym))} · vence ${dataBR(vencimentoFatura(k,vym))}</div></div>
+        ${pg ? `<div class="linha" style="margin-top:10px"><span class="mut">Pago</span><b class="num pos">${fmt(pg)}</b></div>` : ''}
+        ${pags.map(l=>`<div class="linha" style="cursor:pointer;font-size:12px" onclick="abrirLanc('${l.id}')"><span class="mut">${dataBR(l.data)} · ${esc((byId(p.contas,l.conta)||{}).nome||'')}</span><span class="num">${fmt(l.valor)}</span></div>`).join('')}
+        ${tot-pg>0 ? `<button class="btn pri" style="width:100%;margin-top:12px" onclick="abrirPagarFatura('${k.id}','${vym}')">Pagar fatura (${fmt(tot-pg)})</button>` : ''}
+      </div>
+      <div class="card">
+        <div class="kpi"><div class="rot">Limite</div></div>
+        <div class="linha"><span class="mut">Usado</span><b class="num">${fmt(usado)}</b></div>
+        <div class="linha"><span class="mut">Disponível</span><b class="num ${k.limite-usado<0?'neg':'pos'}">${fmt(k.limite-usado)}</b></div>
+        <div class="barra"><div style="width:${k.limite?Math.min(100,usado/k.limite*100).toFixed(1):0}%"></div></div>
+        <div style="margin-top:12px"><button class="btn peq" onclick="abrirCartao('${k.id}')">Editar cartão</button></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- A pagar / receber ---------- */
+function telaAPagar(p){
+  const h = todayISO(), fim = dataNoMes(ui.mes,31), sete = addDiasISO(h,7);
+  const pend = p.lanc.filter(l => !l.pago && !l.cartao && l.data<=fim).sort((a,b) => a.data.localeCompare(b.data));
+  const grupos = [['Vencidos', pend.filter(l=>l.data<h)], ['Hoje e próximos 7 dias', pend.filter(l=>l.data>=h && l.data<=sete)], ['Depois', pend.filter(l=>l.data>sete)]];
+  const faturas = [];
+  p.cartoes.forEach(k => { for(let i=-3;i<=1;i++){ const vym=addYm(ui.mes,i); const st=statusFatura(p,k,vym); if(['aberta','fechada','vencida'].includes(st.cod) && vencimentoFatura(k,vym)<=fim) faturas.push({k,vym,st}); } });
+  const linha = l => `<tr class="click" onclick="abrirLanc('${l.id}')"><td class="num ${l.data<h?'neg':'mut'}">${dataBR(l.data)}</td><td>${descComParc(l)}</td><td>${chipCat(p,l.cat)}</td><td class="mut">${esc(nomeOnde(p,l))}</td><td class="r num ${l.tipo==='receita'?'pos':'neg'}">${l.tipo==='receita'?'+':'−'}${fmt(l.valor)}</td><td class="r"><button class="btn peq" onclick="event.stopPropagation();alternaPago('${l.id}')">${l.tipo==='receita'?'Recebi':'Paguei'}</button></td></tr>`;
+  const aPagar = pend.filter(l=>l.tipo!=='receita').reduce((s,l)=>s+l.valor,0) + faturas.reduce((s,f)=>s+totalFatura(p,f.k,f.vym)-pagoFatura(p,f.k,f.vym),0);
+  const aReceber = pend.filter(l=>l.tipo==='receita').reduce((s,l)=>s+l.valor,0);
+  return `<div class="topo">${titulo('A pagar / receber')}${mesNav()}</div>
+  <div class="grid g2" style="margin-bottom:16px">
+    <div class="card kpi"><div class="rot">A pagar até o fim do mês</div><div class="val neg">${fmt(aPagar)}</div><div class="sub">contas pendentes + faturas em aberto</div></div>
+    <div class="card kpi"><div class="rot">A receber até o fim do mês</div><div class="val pos">${fmt(aReceber)}</div><div class="sub">receitas ainda não recebidas</div></div>
+  </div>
+  ${faturas.length ? `<div class="card" style="margin-bottom:16px"><h2>Faturas de cartão</h2>${faturas.map(f=>`<div class="linha"><span>💳 ${esc(f.k.nome)} · fatura ${ymCurto(f.vym)}<br><span class="mut" style="font-size:12px">vence ${dataBR(vencimentoFatura(f.k,f.vym))}</span></span><span style="display:flex;gap:10px;align-items:center"><span class="pill ${f.st.cod}">${f.st.txt}</span><b class="num">${fmt(totalFatura(p,f.k,f.vym)-pagoFatura(p,f.k,f.vym))}</b><button class="btn peq" onclick="abrirPagarFatura('${f.k.id}','${f.vym}')">Pagar</button></span></div>`).join('')}</div>` : ''}
+  <div class="card" style="padding:6px 8px 12px">
+    ${pend.length ? grupos.filter(g=>g[1].length).map(([t,ls])=>`<div class="secao" style="margin-top:12px"><h3 style="padding:0 10px">${t}</h3><table><tbody>${ls.map(linha).join('')}</tbody></table></div>`).join('') : '<div class="vazio">Nenhuma conta pendente até o fim deste mês. 👌</div>'}
+  </div>`;
+}
+function addDiasISO(iso,n){ const [y,m,d]=iso.split('-').map(Number); const t=new Date(y,m-1,d+n); return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate()); }
+
+/* ---------- Recorrentes ---------- */
+function telaRecorrentes(p){
+  const ativos = p.recorrentes.filter(r => !r.fim || r.fim>=ymNow());
+  const enc = p.recorrentes.filter(r => r.fim && r.fim<ymNow());
+  const tab = rs => `<table><thead><tr><th>Descrição</th><th>Categoria</th><th>Conta / cartão</th><th>Dia</th><th>Período</th><th class="r">Valor</th></tr></thead><tbody>${rs.map(r=>`<tr class="click" onclick="abrirRecorrente('${r.id}')"><td>${esc(r.desc)}</td><td>${chipCat(p,r.cat)}</td><td class="mut">${esc(nomeOnde(p,r))}</td><td class="num">${r.dia}</td><td class="mut">desde ${ymCurto(r.inicio)}${r.fim?' até '+ymCurto(r.fim):''}</td><td class="r num ${r.tipo==='receita'?'pos':'neg'}">${r.tipo==='receita'?'+':'−'}${fmt(r.valor)}</td></tr>`).join('')}</tbody></table>`;
+  const totD = ativos.filter(r=>r.tipo==='despesa').reduce((s,r)=>s+r.valor,0), totR = ativos.filter(r=>r.tipo==='receita').reduce((s,r)=>s+r.valor,0);
+  return `<div class="topo">${titulo('Recorrentes')}<button class="btn pri" onclick="abrirLanc(null,{rep:'rec'})">+ Nova recorrente</button></div>
+  <p class="mut" style="margin-top:-8px">Aluguel, assinaturas, pró-labore, mensalidades… O lançamento aparece sozinho todo mês como pendente; você só marca como pago.</p>
+  <div class="grid g2" style="margin-bottom:16px">
+    <div class="card kpi"><div class="rot">Despesas fixas por mês</div><div class="val neg">${fmt(totD)}</div></div>
+    <div class="card kpi"><div class="rot">Receitas fixas por mês</div><div class="val pos">${fmt(totR)}</div></div>
+  </div>
+  <div class="card" style="padding:6px 8px 12px">${ativos.length ? tab(ativos) : '<div class="vazio">Nenhuma recorrente ainda.</div>'}</div>
+  ${enc.length ? `<div class="secao"><h3>Encerradas</h3><div class="card" style="padding:6px 8px 12px">${tab(enc)}</div></div>` : ''}`;
+}
+
+
+/* ---------- Dívidas e acertos com pessoas ---------- */
+const tipoDivida = d => d.sentido==='devo' ? 'despesa' : 'receita';
+const lancDivida = (p,d) => p.lanc.filter(l => l.divida===d.id).sort((a,b) => a.data.localeCompare(b.data));
+const pagoDivida = (p,d) => p.lanc.reduce((s,l) => l.divida===d.id && l.pago ? s+l.valor : s, 0);
+const saldoDivida = (p,d) => Math.max(0, d.total - pagoDivida(p,d));
+function resumoDividasPainel(p){
+  const ab = p.dividas.filter(d => saldoDivida(p,d)>0);
+  if(!ab.length) return '';
+  const devo = ab.filter(d=>d.sentido==='devo').reduce((s,d)=>s+saldoDivida(p,d),0);
+  const medevem = ab.filter(d=>d.sentido!=='devo').reduce((s,d)=>s+saldoDivida(p,d),0);
+  return `<div class="card" style="cursor:pointer" onclick="irPara('dividas')"><h2>Dívidas e acertos</h2>
+    ${devo?`<div class="linha"><span class="mut">Eu devo (${ab.filter(d=>d.sentido==='devo').length})</span><b class="num neg">${fmt(devo)}</b></div>`:''}
+    ${medevem?`<div class="linha"><span class="mut">Me devem (${ab.filter(d=>d.sentido!=='devo').length})</span><b class="num pos">${fmt(medevem)}</b></div>`:''}</div>`;
+}
+function telaDividas(p){
+  const ab = p.dividas.filter(d => saldoDivida(p,d)>0), q = p.dividas.filter(d => saldoDivida(p,d)<=0);
+  const card = d => {
+    const pg = pagoDivida(p,d), sd = saldoDivida(p,d), devo = d.sentido==='devo';
+    const prox = lancDivida(p,d).find(l => !l.pago);
+    const verbo = devo ? 'Paguei' : 'Recebi';
+    let botoes = '';
+    if(sd>0){
+      botoes = d.modo==='parcelas' && prox
+        ? `<button class="btn pri peq" onclick="event.stopPropagation();alternaPago('${prox.id}')">${verbo} a parcela ${prox.parc?prox.parc[0]+'/'+prox.parc[1]:''} (${fmt(prox.valor)})</button><button class="btn peq" onclick="event.stopPropagation();abrirPagDivida('${d.id}')">Outro valor</button>`
+        : `<button class="btn pri peq" onclick="event.stopPropagation();abrirPagDivida('${d.id}')">Registrar ${devo?'pagamento':'recebimento'}</button>`;
+    }
+    return `<div class="card" onclick="verDivida('${d.id}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+        <div><b style="font-size:15px">👤 ${esc(d.pessoa)}</b><div class="mut" style="font-size:12px">${d.desc?esc(d.desc)+' · ':''}${d.modo==='parcelas'?d.parcelas+' parcelas fixas':'pagamento livre'} · desde ${dataBR(d.data)}</div></div>
+        <span class="pill ${sd<=0?'paga':devo?'vencida':'aberta'}">${sd<=0?'Quitada':devo?'Eu devo':'Me deve'}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px"><span class="mut">${sd<=0?'Total':'Falta'}</span><b class="num ${sd>0?(devo?'neg':'pos'):''}" style="font-size:20px">${fmt(sd>0?sd:d.total)}</b></div>
+      <div class="barra"><div style="width:${d.total?Math.min(100,pg/d.total*100).toFixed(1):0}%"></div></div>
+      <div class="mut" style="font-size:12px;margin-top:5px;display:flex;justify-content:space-between;gap:8px"><span>${devo?'pago':'recebido'} ${fmt(pg)} de ${fmt(d.total)}</span><span>${sd>0&&prox?`próxima ${dataBR(prox.data).slice(0,5)}`:''}</span></div>
+      ${botoes?`<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${botoes}</div>`:''}
+    </div>`;
+  };
+  const devo = ab.filter(d=>d.sentido==='devo'), medevem = ab.filter(d=>d.sentido!=='devo');
+  const soma = ls => ls.reduce((s,d)=>s+saldoDivida(p,d),0);
+  return `<div class="topo">${titulo('Dívidas e acertos')}<button class="btn pri" onclick="abrirDivida()">+ Nova dívida / acerto</button></div>
+  <p class="mut" style="margin-top:-8px">Contas com pessoas: o que você deve e o que te devem. Pode ser pagamento livre (paga quanto der, até zerar) ou parcelas fixas.</p>
+  <div class="grid g2" style="margin-bottom:18px">
+    <div class="card kpi"><div class="rot">Eu devo</div><div class="val neg">${fmt(soma(devo))}</div><div class="sub">${devo.length} em aberto</div></div>
+    <div class="card kpi"><div class="rot">Me devem</div><div class="val pos">${fmt(soma(medevem))}</div><div class="sub">${medevem.length} em aberto</div></div>
+  </div>
+  ${!p.dividas.length ? `<div class="card vazio">Nenhuma dívida ou acerto cadastrado.<br><br><button class="btn pri" onclick="abrirDivida()">+ Cadastrar a primeira</button></div>` : ''}
+  ${devo.length ? `<div class="secao"><h3>Eu devo</h3><div class="cards-div">${devo.map(card).join('')}</div></div>` : ''}
+  ${medevem.length ? `<div class="secao"><h3>Me devem</h3><div class="cards-div">${medevem.map(card).join('')}</div></div>` : ''}
+  ${q.length ? `<div class="secao"><h3>Quitadas</h3><div class="cards-div">${q.map(card).join('')}</div></div>` : ''}`;
+}
+let fd = null;
+function abrirDivida(id){
+  const p = P(), ed = id ? byId(p.dividas,id) : null;
+  if(!contasAtivas(p).length){ alert('Cadastre uma conta primeiro.'); return; }
+  fd = ed ? {...ed} : {sentido:'devo', modo:'livre', pessoa:'', desc:'', total:0, data:todayISO(), parcelas:2, primeira:addMesesISO(todayISO(),1), cat:'', conta:(contasAtivas(p)[0]||{}).id, obs:''};
+  const pessoas = [...new Set(p.dividas.map(d=>d.pessoa))];
+  abrirModal(`<h2>${ed?'Editar dívida / acerto':'Nova dívida / acerto'}</h2>
+    ${ed ? `<p class="dica">${ed.sentido==='devo'?'Eu devo':'Me deve'} · ${ed.modo==='parcelas'?ed.parcelas+' parcelas fixas — as parcelas já geradas não mudam de valor; mudanças de nome, categoria e conta valem para as pendentes.':'pagamento livre'}</p>` : `
+    <div class="seg seg2" id="d-sent">${[['devo','Eu devo'],['medevem','Me devem']].map(([v,t])=>`<button type="button" data-s="${v}" onclick="fd.sentido='${v}';syncDivida(true)">${t}</button>`).join('')}</div>`}
+    <div class="row"><label>Pessoa<input id="d-pessoa" list="dl-pessoas" value="${esc(fd.pessoa)}" placeholder="Nome" autocomplete="off"></label>
+    <label>Do que se trata<input id="d-desc" value="${esc(fd.desc)}" placeholder="Ex.: material da obra" autocomplete="off"></label></div>
+    <datalist id="dl-pessoas">${pessoas.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    <div class="row"><label>Valor total (R$)<input id="d-total" class="big" inputmode="decimal" value="${moneyIn(fd.total)}" placeholder="0,00" oninput="syncDivida()"></label>
+    <label>Data da conta<input type="date" id="d-data" value="${fd.data}"></label></div>
+    ${ed ? '' : `<div class="seg seg2" id="d-modo">${[['livre','Pagamento livre'],['parcelas','Parcelas fixas']].map(([v,t])=>`<button type="button" data-s="${v}" onclick="fd.modo='${v}';syncDivida()">${t}</button>`).join('')}</div>
+    <div class="row" id="w-dparc"><label>Nº de parcelas<input type="number" id="d-n" min="2" max="120" value="${fd.parcelas}" oninput="syncDivida()"></label>
+    <label>1º vencimento<input type="date" id="d-prim" value="${fd.primeira}"></label></div>
+    <p class="dica" id="d-info"></p>`}
+    <div class="row"><label>Categoria<select id="d-cat"></select></label>
+    <label id="t-dconta">Conta<select id="d-conta">${p.contas.filter(c=>!c.arquivada||c.id===fd.conta).map(c=>`<option value="${c.id}" ${c.id===fd.conta?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label></div>
+    <label>Observação<input id="d-obs" value="${esc(fd.obs||'')}" autocomplete="off"></label>
+    <footer>${ed?`<button class="btn perigo esq" onclick="excluirDivida('${ed.id}')">Excluir</button>`:''}<button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" onclick="salvarDivida('${ed?ed.id:''}')">Salvar</button></footer>`,
+    () => salvarDivida(ed?ed.id:''));
+  syncDivida(true, true);
+  setTimeout(() => $('#d-pessoa').focus(), 30);
+}
+function syncDivida(trocouSentido, inicial){
+  const p = P(), t = tipoDivida(fd);
+  document.querySelectorAll('#d-sent button').forEach(b => b.classList.toggle('on', b.dataset.s===fd.sentido));
+  document.querySelectorAll('#d-modo button').forEach(b => b.classList.toggle('on', b.dataset.s===fd.modo));
+  if(trocouSentido){
+    const cs = catsDo(p,t), atual = inicial ? fd.cat : '';
+    const padrao = (cs.find(c=>c.nome==='Acertos com pessoas')||{}).id;
+    $('#d-cat').innerHTML = `<option value="">— sem categoria —</option>` + cs.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+    $('#d-cat').value = atual || padrao || '';
+    $('#t-dconta').firstChild.textContent = fd.sentido==='devo' ? 'Pago com a conta' : 'Recebo na conta';
+  }
+  const w = $('#w-dparc'); if(!w) return;
+  w.style.display = fd.modo==='parcelas' ? '' : 'none';
+  const n = Math.max(2, +$('#d-n').value||2), v = parseMoney($('#d-total').value);
+  $('#d-info').textContent = fd.modo==='parcelas'
+    ? (v ? `${n}× de ${fmt(Math.floor(v/n))}. Cada parcela vira um lançamento pendente no mês dela; você só marca como paga.` : 'Digite o valor total; ele será dividido nas parcelas.')
+    : 'Você registra cada pagamento quando fizer, no valor que der. A conta fecha sozinha quando zerar.';
+}
+function salvarDivida(id){
+  const p = P();
+  const pessoa = $('#d-pessoa').value.trim(); if(!pessoa){ toast('Informe a pessoa'); $('#d-pessoa').focus(); return; }
+  const total = parseMoney($('#d-total').value); if(total<=0){ toast('Informe o valor total'); $('#d-total').focus(); return; }
+  const dados = {pessoa, desc:$('#d-desc').value.trim(), total, data:$('#d-data').value||todayISO(), cat:$('#d-cat').value||null, conta:$('#d-conta').value, obs:$('#d-obs').value.trim()};
+  const descL = d => d.pessoa + (d.desc ? ' — '+d.desc : '');
+  if(id){
+    const d = byId(p.dividas,id); Object.assign(d, dados);
+    p.lanc.forEach(l => { if(l.divida===id && !l.pago) Object.assign(l, {desc:descL(d), cat:d.cat, conta:d.conta}); });
+  } else {
+    const d = {id:uid(), sentido:fd.sentido, modo:fd.modo, ...dados};
+    if(d.modo==='parcelas'){
+      const n = Math.min(120, Math.max(2, +$('#d-n').value||2)), prim = $('#d-prim').value || addMesesISO(d.data,1);
+      d.parcelas = n; d.primeira = prim;
+      const parc = Math.floor(total/n), resto = total - parc*n;
+      for(let i=0;i<n;i++) p.lanc.push({id:uid(), tipo:tipoDivida(d), desc:descL(d), valor:parc+(i===0?resto:0), data:addMesesISO(prim,i), cat:d.cat, conta:d.conta, cartao:null, destino:null, pago:false, obs:'', divida:d.id, parc:[i+1,n], grupo:d.id});
+    }
+    p.dividas.push(d);
+  }
+  save(); fecharModal(); render(); toast(id ? 'Atualizado' : 'Cadastrado');
+}
+function verDivida(id){
+  const p = P(), d = byId(p.dividas,id); if(!d) return;
+  const ls = lancDivida(p,d), pg = pagoDivida(p,d), sd = saldoDivida(p,d), devo = d.sentido==='devo';
+  abrirModal(`<h2>👤 ${esc(d.pessoa)}${d.desc?` <span class="mut" style="font-weight:400">· ${esc(d.desc)}</span>`:''}</h2>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">
+      <div class="kpi"><div class="rot">Total</div><div class="num" style="font-weight:700">${fmt(d.total)}</div></div>
+      <div class="kpi"><div class="rot">${devo?'Pago':'Recebido'}</div><div class="num pos" style="font-weight:700">${fmt(pg)}</div></div>
+      <div class="kpi"><div class="rot">Falta</div><div class="num ${sd?'neg':''}" style="font-weight:700">${sd?fmt(sd):'Quitada ✓'}</div></div>
+    </div>
+    <div class="barra" style="margin-bottom:14px"><div style="width:${d.total?Math.min(100,pg/d.total*100).toFixed(1):0}%"></div></div>
+    ${d.obs?`<p class="dica">${esc(d.obs)}</p>`:''}
+    ${ls.length ? `<table><thead><tr><th>Data</th><th>${d.modo==='parcelas'?'Parcela':'Pagamento'}</th><th class="r">Valor</th><th class="r">Status</th></tr></thead><tbody>${ls.map(l=>`<tr><td class="num ${!l.pago&&l.data<todayISO()?'neg':'mut'}">${dataBR(l.data)}</td><td>${l.parc?l.parc[0]+'/'+l.parc[1]:'avulso'}</td><td class="r num">${fmt(l.valor)}</td><td class="r"><button class="st ${l.pago?'ok':''}" title="${l.pago?'Efetivado — clique para desfazer':'Pendente — clique para efetivar'}" onclick="alternaPago('${l.id}');verDivida('${d.id}')">✓</button> <button class="btn peq perigo" title="Excluir este pagamento" onclick="removerPagDivida('${l.id}','${d.id}')">×</button></td></tr>`).join('')}</tbody></table>` : `<div class="vazio">Nenhum ${devo?'pagamento':'recebimento'} ainda.</div>`}
+    <footer><button class="btn esq" onclick="abrirDivida('${d.id}')">Editar</button><button class="btn" onclick="fecharModal()">Fechar</button>${sd>0?`<button class="btn pri" onclick="abrirPagDivida('${d.id}')">Registrar ${devo?'pagamento':'recebimento'}</button>`:''}</footer>`);
+}
+async function removerPagDivida(lid, did){
+  const r = await escolha('Excluir', 'Excluir este lançamento da dívida? O saldo volta a contar esse valor.', [{v:'s', t:'Excluir', perigo:true}]);
+  if(r==='s'){ P().lanc = P().lanc.filter(l => l.id!==lid); save(); render(); toast('Excluído'); }
+  verDivida(did);
+}
+function abrirPagDivida(id){
+  const p = P(), d = byId(p.dividas,id), sd = saldoDivida(p,d), devo = d.sentido==='devo';
+  abrirModal(`<h2>${devo?'Pagamento para':'Recebimento de'} ${esc(d.pessoa)}</h2>
+    <p class="dica">Falta ${fmt(sd)} de ${fmt(d.total)}.</p>
+    <div class="row"><label>Valor (R$)<input id="pd-valor" class="big" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
+    <div class="rapidos"><button type="button" class="btn peq" onclick="$('#pd-valor').value='${moneyIn(sd)}'">Quitar tudo</button></div></div>
+    <div class="row"><label>Data<input type="date" id="pd-data" value="${todayISO()}"></label>
+    <label>${devo?'Pago com a conta':'Recebi na conta'}<select id="pd-conta">${p.contas.filter(c=>!c.arquivada||c.id===d.conta).map(c=>`<option value="${c.id}" ${c.id===d.conta?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label></div>
+    <footer><button class="btn" onclick="verDivida('${d.id}')">Voltar</button><button class="btn pri" onclick="salvarPagDivida('${d.id}')">Salvar</button></footer>`, () => salvarPagDivida(d.id));
+  setTimeout(() => $('#pd-valor').focus(), 30);
+}
+function salvarPagDivida(id){
+  const p = P(), d = byId(p.dividas,id);
+  const valor = parseMoney($('#pd-valor').value); if(valor<=0){ toast('Informe o valor'); $('#pd-valor').focus(); return; }
+  const sd = saldoDivida(p,d);
+  // em parcelas fixas, um pagamento avulso abate das últimas parcelas pendentes
+  if(d.modo==='parcelas'){
+    let resta = valor;
+    const pend = lancDivida(p,d).filter(l => !l.pago).reverse();
+    for(const l of pend){ if(resta<=0) break; if(l.valor<=resta){ resta-=l.valor; p.lanc = p.lanc.filter(x=>x.id!==l.id); } else { l.valor-=resta; resta=0; } }
+  }
+  p.lanc.push({id:uid(), tipo:tipoDivida(d), desc:d.pessoa+(d.desc?' — '+d.desc:''), valor, data:$('#pd-data').value||todayISO(), cat:d.cat, conta:$('#pd-conta').value, cartao:null, destino:null, pago:true, obs:'', divida:d.id});
+  save(); render();
+  toast(valor>=sd ? `${d.pessoa}: quitada! ✓` : `Registrado. Falta ${fmt(saldoDivida(p,d))}`);
+  verDivida(id);
+}
+async function excluirDivida(id){
+  const p = P(), d = byId(p.dividas,id);
+  const r = await escolha('Excluir dívida / acerto', `Excluir “${esc(d.pessoa)}”? Os pagamentos já feitos continuam nos lançamentos; as parcelas pendentes são removidas.`, [{v:'s', t:'Excluir', perigo:true}]);
+  if(r!=='s') return;
+  p.lanc = p.lanc.filter(l => !(l.divida===id && !l.pago));
+  p.lanc.forEach(l => { if(l.divida===id){ delete l.divida; delete l.grupo; delete l.parc; } });
+  p.dividas = p.dividas.filter(x => x.id!==id);
+  save(); render(); toast('Excluído');
+}
+
+/* ---------- Cadastros ---------- */
+function telaCadastros(p){
+  const contas = p.contas.map(c=>`<tr class="click" onclick="abrirConta('${c.id}')"><td><span class="chip"><i style="background:${c.cor}"></i>${esc(c.nome)}</span>${c.arquivada?' <span class="mini">arquivada</span>':''}</td><td class="mut">${TIPOS_CONTA[c.tipo]||''}</td><td class="r num">${fmt(saldoAtual(p,c))}</td></tr>`).join('');
+  const cartoes = p.cartoes.map(k=>`<tr class="click" onclick="abrirCartao('${k.id}')"><td>💳 ${esc(k.nome)}</td><td class="mut">fecha dia ${k.fechamento} · vence dia ${k.vencimento}</td><td class="r num">${fmt(k.limite)}</td></tr>`).join('');
+  const cats = t => catsDo(p,t).map(c=>`<div class="linha" style="cursor:pointer" onclick="abrirCategoria('${c.id}')"><span class="chip"><i style="background:${c.cor}"></i>${esc(c.nome)}</span><span class="mut" style="font-size:12px">${p.lanc.filter(l=>l.cat===c.id).length} lanç.</span></div>`).join('');
+  return `<div class="topo">${titulo('Cadastros')}</div>
+  <div class="grid g2">
+    <div class="card"><div class="topo" style="margin-bottom:8px"><h2 style="margin:0">Contas</h2><button class="btn peq" onclick="abrirConta()">+ Conta</button></div><table><tbody>${contas}</tbody></table></div>
+    <div class="card"><div class="topo" style="margin-bottom:8px"><h2 style="margin:0">Cartões de crédito</h2><button class="btn peq" onclick="abrirCartao()">+ Cartão</button></div>${cartoes?`<table><tbody>${cartoes}</tbody></table>`:'<div class="vazio">Nenhum cartão.</div>'}</div>
+    <div class="card"><div class="topo" style="margin-bottom:8px"><h2 style="margin:0">Categorias de despesa</h2><button class="btn peq" onclick="abrirCategoria(null,'despesa')">+ Categoria</button></div>${cats('despesa')}</div>
+    <div class="card"><div class="topo" style="margin-bottom:8px"><h2 style="margin:0">Categorias de receita</h2><button class="btn peq" onclick="abrirCategoria(null,'receita')">+ Categoria</button></div>${cats('receita')}</div>
+  </div>`;
+}
+
+/* ---------- Backup ---------- */
+function telaBackup(){
+  const n = k => S.perfis[k].lanc.length;
+  return `<div class="topo">${titulo('Backup e versão')}</div>
+  <div class="grid g2">
+    <div class="card">
+      <h2>Seus dados</h2>
+      <p class="mut">Tudo fica guardado <b>neste navegador, neste Mac</b>. Nada vai para a internet. Por isso, faça backup de vez em quando e guarde o arquivo no Drive.</p>
+      <div class="linha"><span>Lançamentos — Pessoal</span><b>${n('pessoal')}</b></div>
+      <div class="linha"><span>Lançamentos — Escritório</span><b>${n('escritorio')}</b></div>
+      <div class="linha"><span>Último backup</span><b>${S.ultimoBackup?dataBR(S.ultimoBackup):'nunca'}</b></div>
+      <div class="linha"><span>Pasta do backup</span><b style="text-align:right">${pastaBackup ? '📁 '+esc(pastaBackup.name) : temPasta ? '<span class="mut">não escolhida (vai para Downloads)</span>' : '<span class="mut">Downloads</span>'}</b></div>
+      ${temPasta ? `<p class="dica" style="margin-top:8px">${pastaBackup?'':'Escolha uma vez a pasta <b>06 BACKUPS › 10 BACKUP DO GERENCIADOR FINANCEIRO DO DEDÉ</b> no Google Drive. Depois disso, cada backup cai direto lá.'}</p>` : ''}
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn pri" onclick="exportar()">Fazer backup agora</button>
+        ${temPasta ? `<button class="btn" onclick="escolherPasta()">${pastaBackup?'Trocar pasta':'Escolher pasta do Drive'}</button>` : ''}
+        <label class="btn" style="margin:0">Importar backup<input type="file" accept=".json,application/json" style="display:none" onchange="importar(this)"></label>
+      </div>
+      <div style="margin-top:22px;border-top:1px solid var(--ln);padding-top:14px">
+        <button class="btn perigo peq" onclick="apagarTudo()">Apagar todos os dados…</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Versão ${APP_VERSION}</h2>
+      ${CHANGELOG.map(c=>`<div style="margin-bottom:12px"><b>v${c.v}</b> <span class="mut">· ${c.d}</span><ul style="margin:6px 0;padding-left:18px">${c.itens.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}
+      <p class="mut" style="font-size:12px;margin-top:16px">Desenvolvido por André Barros</p>
+    </div>
+  </div>`;
+}
+/* pasta de backup: guarda o "atalho" da pasta no IndexedDB (só funciona no Chrome/Edge) */
+const temPasta = 'showDirectoryPicker' in window;
+let pastaBackup = null;
+function idb(){ return new Promise((ok,err) => { const r = indexedDB.open('gfd-backup',1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); }); }
+async function idbGet(k){ const db=await idb(); return new Promise(ok => { const r=db.transaction('kv').objectStore('kv').get(k); r.onsuccess=()=>ok(r.result); r.onerror=()=>ok(null); }); }
+async function idbSet(k,v){ const db=await idb(); return new Promise(ok => { const t=db.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=()=>ok(); }); }
+async function escolherPasta(){
+  try{
+    pastaBackup = await window.showDirectoryPicker({id:'gfd-backup', mode:'readwrite'});
+    await idbSet('pasta', pastaBackup); render(); toast('Pasta de backup definida');
+  }catch(e){ if(e.name!=='AbortError') alert('Não consegui usar essa pasta: '+e.message); }
+}
+const nomeBackup = () => `gerenciador-financeiro-dede-backup-${todayISO()}.json`;
+async function exportar(){
+  const json = JSON.stringify(S,null,1);
+  if(pastaBackup){
+    try{
+      if(await pastaBackup.queryPermission({mode:'readwrite'})!=='granted' && await pastaBackup.requestPermission({mode:'readwrite'})!=='granted') throw new Error('permissão negada');
+      const fh = await pastaBackup.getFileHandle(nomeBackup(), {create:true});
+      const w = await fh.createWritable(); await w.write(json); await w.close();
+      S.ultimoBackup = todayISO(); save(); render(); toast('Backup salvo em '+pastaBackup.name); return;
+    }catch(e){ alert('Não consegui salvar na pasta ('+e.message+'). Vou baixar o arquivo em Downloads.'); }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], {type:'application/json'})); a.download = nomeBackup(); a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  S.ultimoBackup = todayISO(); save(); render(); toast('Backup baixado em Downloads');
+}
+function importar(inp){
+  const f = inp.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = async () => {
+    try{
+      const d = JSON.parse(rd.result);
+      if(!d.perfis || !d.perfis.pessoal || !d.perfis.escritorio) throw 0;
+      const ok = await escolha('Importar backup', `O arquivo tem ${d.perfis.pessoal.lanc.length} lançamentos pessoais e ${d.perfis.escritorio.lanc.length} do escritório. Ele vai <b>substituir</b> tudo o que está aqui agora.`, [{v:'s', t:'Substituir', pri:true}]);
+      if(ok!=='s') return;
+      S = migrar(d); save(); render(); toast('Backup importado');
+    }catch(e){ alert('Esse arquivo não parece um backup do Gerenciador Financeiro do Dedé.'); }
+  };
+  rd.readAsText(f); inp.value='';
+}
+async function apagarTudo(){
+  const r = await escolha('Apagar todos os dados', 'Isso apaga os dois perfis (Pessoal e Escritório) deste navegador. <b>Não dá para desfazer</b>, a não ser que você tenha um backup.', [{v:'s', t:'Apagar tudo', perigo:true}]);
+  if(r!=='s') return; S = migrar(novoEstado()); save(); render(); toast('Dados apagados');
+}
+
+/* ---------- modal genérico ---------- */
+let modalSalvar = null;
+function abrirModal(html, onSalvar){ $('#modal-root').innerHTML = `<div class="fundo" onmousedown="if(event.target===this)fecharModal()"><div class="modal">${html}</div></div>`; modalSalvar = onSalvar||null; }
+function fecharModal(){ $('#modal-root').innerHTML=''; modalSalvar=null; }
+function escolha(tit, msg, botoes){
+  return new Promise(res => {
+    window.__esc = v => { fecharModal(); res(v); };
+    abrirModal(`<h2>${tit}</h2><p>${msg}</p><footer><button class="btn" onclick="__esc(null)">Cancelar</button>${botoes.map(b=>`<button class="btn ${b.pri?'pri':''} ${b.perigo?'perigo':''}" onclick="__esc('${b.v}')">${b.t}</button>`).join('')}</footer>`);
+  });
+}
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),1800); }
+const optsCor = cor => `<input type="color" class="cor-in" id="f-cor" value="${cor}">`;
+
+/* ---------- modal: lançamento ---------- */
+let fl = null; // lançamento em edição
+function abrirLanc(id, preset={}){
+  const p = P();
+  if(!contasAtivas(p).length && !p.cartoes.length){ alert('Cadastre uma conta primeiro (Cadastros).'); return; }
+  const ed = id ? byId(p.lanc,id) : null;
+  if(ed && ed.tipo==='pagfatura') return abrirPagarFatura(ed.cartao, ed.fatura, ed);
+  fl = ed ? {...ed, _ed:true} : {tipo:preset.tipo||'despesa', desc:'', valor:0, data:todayISO(), cat:'', conta:preset.conta||null, cartao:preset.cartao||null, destino:null, pago:true, obs:'', rep:preset.rep||''};
+  if(!fl.conta && !fl.cartao) fl.conta = (contasAtivas(p)[0]||{}).id || null;
+  const descs = [...new Set(p.lanc.slice(-400).map(l=>l.desc).filter(Boolean))];
+  const aviso = ed && ed.parc ? `<p class="dica">Parcela ${ed.parc[0]} de ${ed.parc[1]} — a edição vale só para esta parcela.</p>` : ed && ed.rec ? `<p class="dica">Ocorrência de ${ymCurto(ed.recYm)} de uma recorrente — a edição vale só para este mês. Para mudar todos os meses, edite em Recorrentes.</p>` : '';
+  abrirModal(`
+    <h2>${ed?'Editar lançamento':'Novo lançamento'}</h2>${aviso}
+    <div class="seg" id="f-tipo">${[['despesa','Despesa'],['receita','Receita'],['transferencia','Transferência']].map(([t,n])=>`<button type="button" data-t="${t}" onclick="fl.tipo='${t}';syncLanc(true)">${n}</button>`).join('')}</div>
+    <label>Valor (R$)<input id="f-valor" class="big" inputmode="decimal" placeholder="0,00" value="${moneyIn(fl.valor)}" autocomplete="off"></label>
+    <label>Descrição<input id="f-desc" list="dl-desc" value="${esc(fl.desc)}" autocomplete="off" onchange="sugerirPorDesc()"></label>
+    <datalist id="dl-desc">${descs.map(d=>`<option value="${esc(d)}">`).join('')}</datalist>
+    <div class="row">
+      <label>Data<input type="date" id="f-data" value="${fl.data}"></label>
+      <div class="rapidos"><button type="button" class="btn peq" onclick="$('#f-data').value=todayISO()">Hoje</button><button type="button" class="btn peq" onclick="$('#f-data').value=addDiasISO(todayISO(),-1)">Ontem</button></div>
+    </div>
+    <div class="row">
+      <label id="w-cat">Categoria<select id="f-cat"></select></label>
+      <label><span id="t-onde">Conta / cartão</span><select id="f-onde" onchange="syncLanc()"></select></label>
+      <label id="w-dest">Para a conta<select id="f-dest"></select></label>
+    </div>
+    <label class="chk" id="w-pago"><input type="checkbox" id="f-pago" ${fl.pago?'checked':''}> <span id="t-pago">Pago</span></label>
+    ${ed ? '' : `<div class="row" id="w-rep">
+      <label>Repetir<select id="f-rep" onchange="syncLanc()"><option value="">Não repete</option><option value="parc">Parcelado</option><option value="rec">Todo mês (recorrente)</option></select></label>
+      <label id="w-parc">Nº de parcelas<input type="number" id="f-parc" min="2" max="120" value="2" oninput="syncLanc()"></label>
+    </div><p class="dica" id="parc-info"></p>`}
+    <label>Observação<input id="f-obs" value="${esc(fl.obs||'')}" autocomplete="off"></label>
+    <footer>
+      ${ed?`<button class="btn perigo esq" onclick="excluirLanc('${ed.id}')">Excluir</button>`:''}
+      <button class="btn" onclick="fecharModal()">Cancelar</button>
+      ${ed?'':'<button class="btn" onclick="salvarLanc(true)" title="⌘ + Enter">Salvar e novo</button>'}
+      <button class="btn pri" onclick="salvarLanc(false)" title="Enter">Salvar</button>
+    </footer>`, () => salvarLanc(false));
+  if(!ed && fl.rep) $('#f-rep').value = fl.rep;
+  syncLanc(true, true);
+  $('#f-valor').addEventListener('input', () => syncLanc());
+  setTimeout(() => $('#f-valor').focus(), 30);
+}
+function syncLanc(trocouTipo, inicial){
+  const p = P(), t = fl.tipo;
+  document.querySelectorAll('#f-tipo button').forEach(b => b.classList.toggle('on', b.dataset.t===t));
+  if(trocouTipo){
+    const selCat = inicial ? fl.cat : $('#f-cat').value;
+    $('#f-cat').innerHTML = `<option value="">— escolha —</option>` + catsDo(p, t==='receita'?'receita':'despesa').map(c=>`<option value="${c.id}" ${c.id===selCat?'selected':''}>${esc(c.nome)}</option>`).join('');
+    const atual = inicial ? (fl.cartao?'k:'+fl.cartao:'c:'+fl.conta) : $('#f-onde').value;
+    const contas = p.contas.filter(c => !c.arquivada || c.id===fl.conta || c.id===fl.destino);
+    let o = `<optgroup label="Contas">${contas.map(c=>`<option value="c:${c.id}">${esc(c.nome)}</option>`).join('')}</optgroup>`;
+    if(t!=='transferencia' && p.cartoes.length) o += `<optgroup label="Cartões de crédito">${p.cartoes.map(k=>`<option value="k:${k.id}">💳 ${esc(k.nome)}</option>`).join('')}</optgroup>`;
+    $('#f-onde').innerHTML = o;
+    if([...$('#f-onde').options].some(x=>x.value===atual)) $('#f-onde').value = atual;
+    const destAtual = inicial ? fl.destino : $('#f-dest').value;
+    $('#f-dest').innerHTML = contas.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+    if(destAtual && contas.some(c=>c.id===destAtual)) $('#f-dest').value = destAtual;
+    else { const outra = contas.find(c => 'c:'+c.id !== $('#f-onde').value); if(outra) $('#f-dest').value = outra.id; }
+  }
+  const noCartao = $('#f-onde').value.startsWith('k:');
+  $('#w-cat').style.display = t==='transferencia' ? 'none' : '';
+  $('#w-dest').style.display = t==='transferencia' ? '' : 'none';
+  $('#t-onde').textContent = t==='transferencia' ? 'Da conta' : 'Conta / cartão';
+  $('#w-pago').style.display = noCartao ? 'none' : '';
+  $('#t-pago').textContent = t==='receita' ? 'Já recebi' : t==='transferencia' ? 'Já foi feita' : 'Já paguei';
+  const wr = $('#w-rep');
+  if(wr){
+    wr.style.display = t==='transferencia' ? 'none' : '';
+    const rep = t==='transferencia' ? '' : $('#f-rep').value;
+    $('#w-parc').style.visibility = rep==='parc' ? 'visible' : 'hidden';
+    const n = Math.max(2, +$('#f-parc').value||2), v = parseMoney($('#f-valor').value);
+    $('#parc-info').textContent = rep==='parc' ? (v ? `${n}× de ${fmt(Math.floor(v/n))} — o valor digitado é o total da compra.` : 'Digite o valor total da compra; ele será dividido nas parcelas.')
+      : rep==='rec' ? 'Vai se repetir todo mês no mesmo dia. Dá para encerrar depois em Recorrentes.' : '';
+  }
+}
+function sugerirPorDesc(){
+  const p = P(), d = $('#f-desc').value.trim().toLowerCase(); if(!d) return;
+  const ant = [...p.lanc].reverse().find(l => l.desc.toLowerCase()===d && l.tipo===fl.tipo);
+  if(!ant) return;
+  if(!$('#f-cat').value && ant.cat) $('#f-cat').value = ant.cat;
+  const o = ant.cartao ? 'k:'+ant.cartao : 'c:'+ant.conta;
+  if([...$('#f-onde').options].some(x=>x.value===o)){ $('#f-onde').value = o; syncLanc(); }
+  if(!parseMoney($('#f-valor').value)) $('#f-valor').value = moneyIn(ant.valor);
+}
+function salvarLanc(eNovo){
+  const p = P(), t = fl.tipo;
+  const valor = parseMoney($('#f-valor').value);
+  if(valor<=0){ toast('Informe o valor'); $('#f-valor').focus(); return; }
+  const data = $('#f-data').value; if(!data){ toast('Informe a data'); return; }
+  const onde = $('#f-onde').value; if(!onde){ toast('Escolha a conta'); return; }
+  const conta = onde.startsWith('c:') ? onde.slice(2) : null, cartao = onde.startsWith('k:') ? onde.slice(2) : null;
+  const destino = t==='transferencia' ? $('#f-dest').value : null;
+  if(t==='transferencia' && (!destino || destino===conta)){ toast('Escolha uma conta de destino diferente'); return; }
+  const cat = t==='transferencia' ? null : ($('#f-cat').value || null);
+  let desc = $('#f-desc').value.trim();
+  if(!desc) desc = t==='transferencia' ? 'Transferência' : ((byId(p.categorias,cat)||{}).nome || (t==='receita'?'Receita':'Despesa'));
+  const pago = cartao ? true : $('#f-pago').checked;
+  const obs = $('#f-obs').value.trim();
+  const base = {tipo:t, desc, valor, data, cat, conta, cartao, destino, pago, obs};
+  if(fl._ed){
+    Object.assign(byId(p.lanc, fl.id), base);
+  } else {
+    const rep = t==='transferencia' ? '' : $('#f-rep').value;
+    if(rep==='parc'){
+      const n = Math.min(120, Math.max(2, +$('#f-parc').value||2)), grupo = uid();
+      const parcela = Math.floor(valor/n), resto = valor - parcela*n;
+      for(let i=0;i<n;i++) p.lanc.push({...base, id:uid(), valor: parcela + (i===0?resto:0), data:addMesesISO(data,i), parc:[i+1,n], grupo, pago: cartao ? true : (i===0 ? pago : false)});
+    } else if(rep==='rec'){
+      const r = {id:uid(), tipo:t, desc, valor, cat, conta, cartao, dia:+data.slice(8,10), inicio:data.slice(0,7), fim:null, pular:[]};
+      p.recorrentes.push(r);
+      p.lanc.push({...base, id:uid(), rec:r.id, recYm:r.inicio});
+    } else p.lanc.push({...base, id:uid()});
+  }
+  save();
+  toast(fl._ed ? 'Lançamento atualizado' : 'Lançamento salvo');
+  if(eNovo){ render(); abrirLanc(null, {tipo:t, conta, cartao}); } else { fecharModal(); render(); }
+}
+async function excluirLanc(id){
+  const p = P(), l = byId(p.lanc,id); if(!l) return;
+  if(l.grupo){
+    const r = await escolha('Excluir parcelado', `Esta é a parcela ${l.parc[0]} de ${l.parc[1]} de “${esc(l.desc)}”.`, [{v:'uma', t:'Só esta'}, {v:'seg', t:'Esta e as seguintes'}, {v:'todas', t:'Todas', perigo:true}]);
+    if(!r) return;
+    p.lanc = p.lanc.filter(x => !(x.grupo===l.grupo && (r==='todas' || (r==='seg' && x.parc[0]>=l.parc[0]) || x.id===l.id)));
+  } else if(l.rec){
+    const r = await escolha('Excluir ocorrência', `Remover “${esc(l.desc)}” de ${ymLabel(l.recYm)}? A recorrente continua nos outros meses.`, [{v:'s', t:'Excluir este mês', perigo:true}]);
+    if(r!=='s') return;
+    const rc = byId(p.recorrentes,l.rec); if(rc){ rc.pular = rc.pular||[]; rc.pular.push(l.recYm); }
+    p.lanc = p.lanc.filter(x => x.id!==id);
+  } else {
+    const r = await escolha('Excluir lançamento', `Excluir “${esc(l.desc)}” de ${fmt(l.valor)}?`, [{v:'s', t:'Excluir', perigo:true}]);
+    if(r!=='s') return;
+    p.lanc = p.lanc.filter(x => x.id!==id);
+  }
+  save(); render(); toast('Excluído');
+}
+
+/* ---------- modal: pagar fatura ---------- */
+function abrirPagarFatura(kid, vym, ed){
+  const p = P(), k = byId(p.cartoes,kid); if(!k) return;
+  const falta = totalFatura(p,k,vym) - pagoFatura(p,k,vym) + (ed ? ed.valor : 0);
+  const contas = contasAtivas(p);
+  const contaSel = ed ? ed.conta : (k.contaPag || (contas[0]||{}).id);
+  abrirModal(`<h2>${ed?'Pagamento de fatura':'Pagar fatura'} — ${esc(k.nome)}</h2>
+    <p class="dica">Fatura de ${ymLabel(vym)} · vence ${dataBR(vencimentoFatura(k,vym))}. O pagamento sai da conta escolhida; as compras já contaram como despesa no mês em que foram feitas.</p>
+    <label>Valor pago (R$)<input id="pf-valor" class="big" inputmode="decimal" value="${moneyIn(ed?ed.valor:falta)}"></label>
+    <div class="row"><label>Data<input type="date" id="pf-data" value="${ed?ed.data:todayISO()}"></label>
+    <label>Pago com a conta<select id="pf-conta">${p.contas.filter(c=>!c.arquivada||c.id===contaSel).map(c=>`<option value="${c.id}" ${c.id===contaSel?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label></div>
+    <footer>${ed?`<button class="btn perigo esq" onclick="excluirLanc('${ed.id}')">Excluir pagamento</button>`:''}<button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" onclick="salvarPagFatura('${kid}','${vym}','${ed?ed.id:''}')">Salvar</button></footer>`,
+    () => salvarPagFatura(kid, vym, ed?ed.id:''));
+  setTimeout(() => $('#pf-valor').select(), 30);
+}
+function salvarPagFatura(kid, vym, edId){
+  const p = P(), k = byId(p.cartoes,kid);
+  const valor = parseMoney($('#pf-valor').value); if(valor<=0){ toast('Informe o valor'); return; }
+  const dados = {tipo:'pagfatura', desc:`Fatura ${k.nome} ${ymCurto(vym)}`, valor, data:$('#pf-data').value||todayISO(), conta:$('#pf-conta').value, cartao:kid, fatura:vym, pago:true, cat:null, destino:null, obs:''};
+  if(edId) Object.assign(byId(p.lanc,edId), dados); else p.lanc.push({id:uid(), ...dados});
+  save(); fecharModal(); render(); toast('Pagamento registrado');
+}
+
+/* ---------- modal: recorrente ---------- */
+function abrirRecorrente(id){
+  const p = P(), r = byId(p.recorrentes,id); if(!r) return;
+  const onde = r.cartao ? 'k:'+r.cartao : 'c:'+r.conta;
+  abrirModal(`<h2>Editar recorrente</h2>
+    <p class="dica">As mudanças valem a partir deste mês, nos lançamentos ainda não pagos. O que já passou fica como está.</p>
+    <label>Descrição<input id="r-desc" value="${esc(r.desc)}"></label>
+    <div class="row"><label>Valor (R$)<input id="r-valor" inputmode="decimal" value="${moneyIn(r.valor)}"></label><label>Dia do mês<input type="number" id="r-dia" min="1" max="31" value="${r.dia}"></label></div>
+    <div class="row"><label>Categoria<select id="r-cat"><option value="">—</option>${catsDo(p,r.tipo).map(c=>`<option value="${c.id}" ${c.id===r.cat?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>
+    <label>Conta / cartão<select id="r-onde">${p.contas.map(c=>`<option value="c:${c.id}" ${onde==='c:'+c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}${r.tipo==='despesa'?p.cartoes.map(k=>`<option value="k:${k.id}" ${onde==='k:'+k.id?'selected':''}>💳 ${esc(k.nome)}</option>`).join(''):''}</select></label></div>
+    <label>Último mês (deixe vazio para não ter fim)<input type="month" id="r-fim" value="${r.fim||''}"></label>
+    <footer><button class="btn perigo esq" onclick="excluirRecorrente('${r.id}')">Excluir recorrente</button><button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" onclick="salvarRecorrente('${r.id}')">Salvar</button></footer>`,
+    () => salvarRecorrente(r.id));
+}
+function salvarRecorrente(id){
+  const p = P(), r = byId(p.recorrentes,id);
+  const valor = parseMoney($('#r-valor').value); if(valor<=0){ toast('Informe o valor'); return; }
+  const onde = $('#r-onde').value;
+  Object.assign(r, {desc:$('#r-desc').value.trim()||r.desc, valor, dia:Math.min(31,Math.max(1,+$('#r-dia').value||r.dia)), cat:$('#r-cat').value||null,
+    conta: onde.startsWith('c:')?onde.slice(2):null, cartao: onde.startsWith('k:')?onde.slice(2):null, fim:$('#r-fim').value||null});
+  const ini = ymNow();
+  // ocorrências futuras não pagas: atualiza; as que passaram do fim: remove
+  p.lanc = p.lanc.filter(l => !(l.rec===r.id && r.fim && l.recYm>r.fim && !(l.pago && !l.cartao)));
+  p.lanc.forEach(l => { if(l.rec===r.id && l.recYm>=ini && (!l.pago || l.cartao)) Object.assign(l, {desc:r.desc, valor:r.valor, cat:r.cat, conta:r.conta, cartao:r.cartao, data:dataNoMes(l.recYm,r.dia), pago:!!r.cartao}); });
+  save(); fecharModal(); render(); toast('Recorrente atualizada');
+}
+async function excluirRecorrente(id){
+  const p = P(), r = byId(p.recorrentes,id);
+  const x = await escolha('Excluir recorrente', `Excluir “${esc(r.desc)}”? Os lançamentos já pagos continuam no histórico; os pendentes deste mês em diante são removidos.`, [{v:'s', t:'Excluir', perigo:true}]);
+  if(x!=='s') return;
+  const ini = ymNow();
+  p.lanc = p.lanc.filter(l => !(l.rec===id && l.recYm>=ini && (!l.pago || l.cartao)));
+  p.lanc.forEach(l => { if(l.rec===id){ delete l.rec; delete l.recYm; } });
+  p.recorrentes = p.recorrentes.filter(q => q.id!==id);
+  save(); render(); toast('Recorrente excluída');
+}
+
+/* ---------- modais: cadastros ---------- */
+function abrirConta(id){
+  const p = P(), c = id ? byId(p.contas,id) : {nome:'', tipo:'corrente', saldoInicial:0, cor:PALETA[p.contas.length%PALETA.length], arquivada:false};
+  abrirModal(`<h2>${id?'Editar conta':'Nova conta'}</h2>
+    <label>Nome<input id="c-nome" value="${esc(c.nome)}" placeholder="Ex.: Nubank, Itaú, Dinheiro"></label>
+    <div class="row"><label>Tipo<select id="c-tipo">${Object.entries(TIPOS_CONTA).map(([k,n])=>`<option value="${k}" ${c.tipo===k?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label>Saldo inicial (R$)<input id="c-saldo" inputmode="decimal" value="${moneyIn(c.saldoInicial)}" placeholder="0,00"></label>
+    <label style="flex:0 0 60px">Cor${optsCor(c.cor)}</label></div>
+    <p class="dica">Saldo inicial = quanto tinha na conta antes do primeiro lançamento que você vai registrar aqui. Pode ser negativo (ex.: -150,00).</p>
+    ${id?`<label class="chk"><input type="checkbox" id="c-arq" ${c.arquivada?'checked':''}> Arquivar (some das listas, mantém o histórico)</label>`:''}
+    <footer>${id?`<button class="btn perigo esq" onclick="excluirConta('${id}')">Excluir</button>`:''}<button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" onclick="salvarConta('${id||''}')">Salvar</button></footer>`, () => salvarConta(id||''));
+  setTimeout(() => $('#c-nome').focus(), 30);
+}
+function salvarConta(id){
+  const p = P(), nome = $('#c-nome').value.trim(); if(!nome){ toast('Dê um nome à conta'); return; }
+  const raw = $('#c-saldo').value.trim(), neg = raw.startsWith('-');
+  const d = {nome, tipo:$('#c-tipo').value, saldoInicial: parseMoney(raw.replace('-','')) * (neg?-1:1), cor:$('#f-cor').value, arquivada: id ? $('#c-arq').checked : false};
+  if(id) Object.assign(byId(p.contas,id), d); else p.contas.push({id:uid(), ...d});
+  save(); fecharModal(); render(); toast('Conta salva');
+}
+async function excluirConta(id){
+  const p = P(), usado = p.lanc.some(l => l.conta===id || l.destino===id) || p.recorrentes.some(r=>r.conta===id);
+  if(usado){ await escolha('Não dá para excluir', 'Essa conta tem lançamentos. Use “Arquivar” para tirá-la das listas sem perder o histórico.', []); return; }
+  if(p.contas.length<=1){ toast('Mantenha pelo menos uma conta'); return; }
+  p.contas = p.contas.filter(c => c.id!==id); save(); fecharModal(); render(); toast('Conta excluída');
+}
+function abrirCartao(id){
+  const p = P(), k = id ? byId(p.cartoes,id) : {nome:'', limite:0, fechamento:1, vencimento:10, contaPag:(contasAtivas(p)[0]||{}).id};
+  abrirModal(`<h2>${id?'Editar cartão':'Novo cartão de crédito'}</h2>
+    <label>Nome<input id="k-nome" value="${esc(k.nome)}" placeholder="Ex.: Nubank, Itaú Visa"></label>
+    <div class="row"><label>Limite (R$)<input id="k-lim" inputmode="decimal" value="${moneyIn(k.limite)}"></label>
+    <label>Dia do fechamento<input type="number" id="k-fech" min="1" max="31" value="${k.fechamento}"></label>
+    <label>Dia do vencimento<input type="number" id="k-venc" min="1" max="31" value="${k.vencimento}"></label></div>
+    <p class="dica">Compra feita no dia do fechamento ou depois cai na fatura seguinte.</p>
+    <label>Conta que costuma pagar a fatura<select id="k-conta">${contasAtivas(p).map(c=>`<option value="${c.id}" ${c.id===k.contaPag?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>
+    <footer>${id?`<button class="btn perigo esq" onclick="excluirCartao('${id}')">Excluir</button>`:''}<button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" onclick="salvarCartao('${id||''}')">Salvar</button></footer>`, () => salvarCartao(id||''));
+  setTimeout(() => $('#k-nome').focus(), 30);
+}
+function salvarCartao(id){
+  const p = P(), nome = $('#k-nome').value.trim(); if(!nome){ toast('Dê um nome ao cartão'); return; }
+  const cl = v => Math.min(31, Math.max(1, +v||1));
+  const d = {nome, limite:parseMoney($('#k-lim').value), fechamento:cl($('#k-fech').value), vencimento:cl($('#k-venc').value), contaPag:$('#k-conta').value};
+  if(id) Object.assign(byId(p.cartoes,id), d); else { const n={id:uid(), ...d}; p.cartoes.push(n); ui.cartao=n.id; }
+  save(); fecharModal(); render(); toast('Cartão salvo');
+}
+async function excluirCartao(id){
+  const p = P();
+  if(p.lanc.some(l=>l.cartao===id) || p.recorrentes.some(r=>r.cartao===id)){ await escolha('Não dá para excluir', 'Esse cartão tem lançamentos. Exclua ou mova os lançamentos antes.', []); return; }
+  p.cartoes = p.cartoes.filter(k => k.id!==id); save(); fecharModal(); render(); toast('Cartão excluído');
+}
+function abrirCategoria(id, tipo){
+  const p = P(), c = id ? byId(p.categorias,id) : {nome:'', tipo, cor:PALETA[p.categorias.length%PALETA.length]};
+  abrirModal(`<h2>${id?'Editar categoria':'Nova categoria de '+tipo}</h2>
+    <div class="row"><label>Nome<input id="g-nome" value="${esc(c.nome)}"></label><label style="flex:0 0 60px">Cor${optsCor(c.cor)}</label></div>
+    <footer>${id?`<button class="btn perigo esq" onclick="excluirCategoria('${id}')">Excluir</button>`:''}<button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" onclick="salvarCategoria('${id||''}','${c.tipo}')">Salvar</button></footer>`, () => salvarCategoria(id||'', c.tipo));
+  setTimeout(() => $('#g-nome').focus(), 30);
+}
+function salvarCategoria(id, tipo){
+  const p = P(), nome = $('#g-nome').value.trim(); if(!nome){ toast('Dê um nome'); return; }
+  if(id) Object.assign(byId(p.categorias,id), {nome, cor:$('#f-cor').value}); else p.categorias.push({id:uid(), nome, tipo, cor:$('#f-cor').value});
+  save(); fecharModal(); render(); toast('Categoria salva');
+}
+async function excluirCategoria(id){
+  const p = P(), n = p.lanc.filter(l=>l.cat===id).length;
+  const r = await escolha('Excluir categoria', n ? `${n} lançamento(s) usam essa categoria e vão ficar “Sem categoria”.` : 'Excluir esta categoria?', [{v:'s', t:'Excluir', perigo:true}]);
+  if(r!=='s') return;
+  p.lanc.forEach(l => { if(l.cat===id) l.cat=null; }); p.recorrentes.forEach(x => { if(x.cat===id) x.cat=null; });
+  p.categorias = p.categorias.filter(c => c.id!==id); save(); render(); toast('Categoria excluída');
+}
+
+/* ---------- teclado ---------- */
+document.addEventListener('keydown', e => {
+  const modal = !!$('#modal-root .fundo');
+  const emCampo = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+  if(modal){
+    if(e.key==='Escape'){ fecharModal(); return; }
+    if(e.key==='Enter' && modalSalvar && document.activeElement.type!=='file'){
+      if(document.activeElement.tagName==='BUTTON') return;
+      e.preventDefault();
+      if((e.metaKey||e.ctrlKey) && $('#f-valor') && !fl._ed) salvarLanc(true); else modalSalvar();
+    }
+    return;
+  }
+  if(emCampo || e.metaKey || e.ctrlKey || e.altKey) return;
+  if(e.key==='n' || e.key==='N'){ e.preventDefault(); abrirLanc(); }
+  else if(e.key==='ArrowLeft' && ['painel','lanc','apagar'].includes(ui.tela)) mudaMes(-1);
+  else if(e.key==='ArrowRight' && ['painel','lanc','apagar'].includes(ui.tela)) mudaMes(1);
+});
+
+render();
+if(temPasta) idbGet('pasta').then(h => { if(h){ pastaBackup = h; render(); } }).catch(()=>{});
+</script>
+</body>
+</html>
