@@ -152,8 +152,9 @@ tr.dia td{background:#f9fafb;font-size:12px;font-weight:600;color:var(--mut);pad
 /* =========================================================
    Gerenciador Financeiro do Dedé
    ========================================================= */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const CHANGELOG = [
+  {v:'1.5.0', d:'05/12/2026', itens:['Recorrente com prazo: ao cadastrar, escolha “até eu cancelar”, “por X meses” ou “até tal mês”.','Recorrentes mostram quando terminam e quantas cobranças faltam; botão “Encerrar neste mês”.','Recorrente que chegou ao fim vai sozinha para “Encerradas”.']},
   {v:'1.4.0', d:'05/12/2026', itens:['Campos de valor com formato de dinheiro enquanto digita (ex.: 1.500,00), do jeito do app do banco: os números entram pelos centavos.','Ao clicar num campo de valor, o número fica selecionado para digitar por cima; colar “1500” ou “1.500,00” também funciona.']},
   {v:'1.3.0', d:'05/12/2026', itens:['Novo nome: Gerenciador Financeiro do Dedé.','Backup salvo direto numa pasta escolhida (a pasta “10 BACKUP DO GERENCIADOR FINANCEIRO DO DEDÉ” no Google Drive), sem passar por Downloads.','Publicado no GitHub Pages.']},
   {v:'1.2.0', d:'05/12/2026', itens:['Nova tela “Dívidas e acertos”: contas com pessoas (eu devo / me devem), com pagamento livre (paga quanto puder até zerar) ou parcelas fixas.','Saldo que falta, barra de progresso, histórico de pagamentos e “Quitada” automático ao zerar.','Resumo das dívidas no Painel; pagamentos marcados com 👤 nos lançamentos.','Nova categoria “Acertos com pessoas” nos dois perfis.']},
@@ -487,11 +488,51 @@ function telaAPagar(p){
 }
 function addDiasISO(iso,n){ const [y,m,d]=iso.split('-').map(Number); const t=new Date(y,m-1,d+n); return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate()); }
 
+/* ---------- prazo das recorrentes ---------- */
+const difYm = (a,b) => { const [ya,ma]=a.split('-').map(Number), [yb,mb]=b.split('-').map(Number); return (yb-ya)*12 + (mb-ma); };
+function htmlPrazo(px, fim, inicio){
+  const modo = fim ? 'mes' : 'sempre', n = fim ? difYm(inicio,fim)+1 : 12;
+  return `<div class="row" id="${px}-wfim">
+    <label>Até quando<select id="${px}-fmodo" onchange="syncPrazo('${px}')">
+      <option value="sempre" ${modo==='sempre'?'selected':''}>Até eu cancelar</option>
+      <option value="meses">Por um número de meses</option>
+      <option value="mes" ${modo==='mes'?'selected':''}>Até um mês específico</option></select></label>
+    <label id="${px}-wn">Quantos meses<input type="number" id="${px}-fn" min="1" max="600" value="${n}" oninput="syncPrazo('${px}')"></label>
+    <label id="${px}-wm">Último mês<input type="month" id="${px}-fm" value="${fim||addYm(inicio,11)}" onchange="syncPrazo('${px}')"></label>
+  </div><p class="dica" id="${px}-fprev"></p>`;
+}
+// inicio pode vir de uma função (o campo de data do lançamento muda)
+function lerPrazo(px, inicio){
+  const modo = $('#'+px+'-fmodo').value;
+  if(modo==='sempre') return {fim:null};
+  if(modo==='meses'){ const n = Math.max(1, Math.min(600, +$('#'+px+'-fn').value||1)); return {fim:addYm(inicio,n-1), n}; }
+  const m = $('#'+px+'-fm').value; if(!m) return {erro:'Escolha o último mês'};
+  if(m < inicio) return {erro:'O último mês não pode ser antes do início ('+ymCurto(inicio)+')'};
+  return {fim:m, n:difYm(inicio,m)+1};
+}
+const inicioPrazo = {};
+function syncPrazo(px){
+  const modo = $('#'+px+'-fmodo').value, ini = inicioPrazo[px]();
+  $('#'+px+'-wn').style.display = modo==='meses' ? '' : 'none';
+  $('#'+px+'-wm').style.display = modo==='mes' ? '' : 'none';
+  const r = lerPrazo(px, ini);
+  $('#'+px+'-fprev').innerHTML = r.erro ? `<span class="neg">${r.erro}</span>`
+    : r.fim ? `Começa em ${ymCurto(ini)} e a última cobrança é em <b>${ymCurto(r.fim)}</b> — ${r.n} ${r.n===1?'mês':'meses'} no total.${r.fim<ymNow()?' <b>(já terminou)</b>':''}`
+    : 'Repete todo mês, sem data para acabar, até você encerrar em Recorrentes.';
+}
+
 /* ---------- Recorrentes ---------- */
+function prazoTxt(r){
+  if(!r.fim) return `desde ${ymCurto(r.inicio)} · <b>até cancelar</b>`;
+  const hoje = ymNow();
+  if(r.fim < hoje) return `${ymCurto(r.inicio)} a ${ymCurto(r.fim)} · terminou`;
+  const faltam = difYm(hoje < r.inicio ? r.inicio : hoje, r.fim) + 1;
+  return `até <b>${ymCurto(r.fim)}</b> · ${faltam===1?'última cobrança':`faltam ${faltam}`}`;
+}
 function telaRecorrentes(p){
   const ativos = p.recorrentes.filter(r => !r.fim || r.fim>=ymNow());
   const enc = p.recorrentes.filter(r => r.fim && r.fim<ymNow());
-  const tab = rs => `<table><thead><tr><th>Descrição</th><th>Categoria</th><th>Conta / cartão</th><th>Dia</th><th>Período</th><th class="r">Valor</th></tr></thead><tbody>${rs.map(r=>`<tr class="click" onclick="abrirRecorrente('${r.id}')"><td>${esc(r.desc)}</td><td>${chipCat(p,r.cat)}</td><td class="mut">${esc(nomeOnde(p,r))}</td><td class="num">${r.dia}</td><td class="mut">desde ${ymCurto(r.inicio)}${r.fim?' até '+ymCurto(r.fim):''}</td><td class="r num ${r.tipo==='receita'?'pos':'neg'}">${r.tipo==='receita'?'+':'−'}${fmt(r.valor)}</td></tr>`).join('')}</tbody></table>`;
+  const tab = rs => `<table><thead><tr><th>Descrição</th><th>Categoria</th><th>Conta / cartão</th><th>Dia</th><th>Período</th><th class="r">Valor</th></tr></thead><tbody>${rs.map(r=>`<tr class="click" onclick="abrirRecorrente('${r.id}')"><td>${esc(r.desc)}</td><td>${chipCat(p,r.cat)}</td><td class="mut">${esc(nomeOnde(p,r))}</td><td class="num">${r.dia}</td><td class="mut">${prazoTxt(r)}</td><td class="r num ${r.tipo==='receita'?'pos':'neg'}">${r.tipo==='receita'?'+':'−'}${fmt(r.valor)}</td></tr>`).join('')}</tbody></table>`;
   const totD = ativos.filter(r=>r.tipo==='despesa').reduce((s,r)=>s+r.valor,0), totR = ativos.filter(r=>r.tipo==='receita').reduce((s,r)=>s+r.valor,0);
   return `<div class="topo">${titulo('Recorrentes')}<button class="btn pri" onclick="abrirLanc(null,{rep:'rec'})">+ Nova recorrente</button></div>
   <p class="mut" style="margin-top:-8px">Aluguel, assinaturas, pró-labore, mensalidades… O lançamento aparece sozinho todo mês como pendente; você só marca como pago.</p>
@@ -794,7 +835,7 @@ function abrirLanc(id, preset={}){
     <label>Descrição<input id="f-desc" list="dl-desc" value="${esc(fl.desc)}" autocomplete="off" onchange="sugerirPorDesc()"></label>
     <datalist id="dl-desc">${descs.map(d=>`<option value="${esc(d)}">`).join('')}</datalist>
     <div class="row">
-      <label>Data<input type="date" id="f-data" value="${fl.data}"></label>
+      <label>Data<input type="date" id="f-data" value="${fl.data}" onchange="syncLanc()"></label>
       <div class="rapidos"><button type="button" class="btn peq" onclick="$('#f-data').value=todayISO()">Hoje</button><button type="button" class="btn peq" onclick="$('#f-data').value=addDiasISO(todayISO(),-1)">Ontem</button></div>
     </div>
     <div class="row">
@@ -806,7 +847,8 @@ function abrirLanc(id, preset={}){
     ${ed ? '' : `<div class="row" id="w-rep">
       <label>Repetir<select id="f-rep" onchange="syncLanc()"><option value="">Não repete</option><option value="parc">Parcelado</option><option value="rec">Todo mês (recorrente)</option></select></label>
       <label id="w-parc">Nº de parcelas<input type="number" id="f-parc" min="2" max="120" value="2" oninput="syncLanc()"></label>
-    </div><p class="dica" id="parc-info"></p>`}
+    </div><p class="dica" id="parc-info"></p>
+    <div id="w-prazo" style="display:none">${htmlPrazo('lp', null, fl.data.slice(0,7))}</div>`}
     <label>Observação<input id="f-obs" value="${esc(fl.obs||'')}" autocomplete="off"></label>
     <footer>
       ${ed?`<button class="btn perigo esq" onclick="excluirLanc('${ed.id}')">Excluir</button>`:''}
@@ -849,7 +891,9 @@ function syncLanc(trocouTipo, inicial){
     $('#w-parc').style.visibility = rep==='parc' ? 'visible' : 'hidden';
     const n = Math.max(2, +$('#f-parc').value||2), v = parseMoney($('#f-valor').value);
     $('#parc-info').textContent = rep==='parc' ? (v ? `${n}× de ${fmt(Math.floor(v/n))} — o valor digitado é o total da compra.` : 'Digite o valor total da compra; ele será dividido nas parcelas.')
-      : rep==='rec' ? 'Vai se repetir todo mês no mesmo dia. Dá para encerrar depois em Recorrentes.' : '';
+      : rep==='rec' ? 'Vai se repetir todo mês, sempre no mesmo dia.' : '';
+    $('#w-prazo').style.display = rep==='rec' ? '' : 'none';
+    if(rep==='rec'){ inicioPrazo.lp = () => ($('#f-data').value||todayISO()).slice(0,7); syncPrazo('lp'); }
   }
 }
 function sugerirPorDesc(){
@@ -885,7 +929,8 @@ function salvarLanc(eNovo){
       const parcela = Math.floor(valor/n), resto = valor - parcela*n;
       for(let i=0;i<n;i++) p.lanc.push({...base, id:uid(), valor: parcela + (i===0?resto:0), data:addMesesISO(data,i), parc:[i+1,n], grupo, pago: cartao ? true : (i===0 ? pago : false)});
     } else if(rep==='rec'){
-      const r = {id:uid(), tipo:t, desc, valor, cat, conta, cartao, dia:+data.slice(8,10), inicio:data.slice(0,7), fim:null, pular:[]};
+      const pz = lerPrazo('lp', data.slice(0,7)); if(pz.erro){ toast(pz.erro); return; }
+      const r = {id:uid(), tipo:t, desc, valor, cat, conta, cartao, dia:+data.slice(8,10), inicio:data.slice(0,7), fim:pz.fim, pular:[]};
       p.recorrentes.push(r);
       p.lanc.push({...base, id:uid(), rec:r.id, recYm:r.inicio});
     } else p.lanc.push({...base, id:uid()});
@@ -946,16 +991,19 @@ function abrirRecorrente(id){
     <div class="row"><label>Valor (R$)<input id="r-valor" inputmode="decimal" value="${moneyIn(r.valor)}"></label><label>Dia do mês<input type="number" id="r-dia" min="1" max="31" value="${r.dia}"></label></div>
     <div class="row"><label>Categoria<select id="r-cat"><option value="">—</option>${catsDo(p,r.tipo).map(c=>`<option value="${c.id}" ${c.id===r.cat?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>
     <label>Conta / cartão<select id="r-onde">${p.contas.map(c=>`<option value="c:${c.id}" ${onde==='c:'+c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}${r.tipo==='despesa'?p.cartoes.map(k=>`<option value="k:${k.id}" ${onde==='k:'+k.id?'selected':''}>💳 ${esc(k.nome)}</option>`).join(''):''}</select></label></div>
-    <label>Último mês (deixe vazio para não ter fim)<input type="month" id="r-fim" value="${r.fim||''}"></label>
+    ${htmlPrazo('rp', r.fim, r.inicio)}
+    <div style="margin-top:-4px"><button type="button" class="btn peq" onclick="$('#rp-fmodo').value='mes';$('#rp-fm').value=ymNow();syncPrazo('rp')">Encerrar neste mês</button></div>
     <footer><button class="btn perigo esq" onclick="excluirRecorrente('${r.id}')">Excluir recorrente</button><button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" onclick="salvarRecorrente('${r.id}')">Salvar</button></footer>`,
     () => salvarRecorrente(r.id));
+  inicioPrazo.rp = () => r.inicio; syncPrazo('rp');
 }
 function salvarRecorrente(id){
   const p = P(), r = byId(p.recorrentes,id);
   const valor = parseMoney($('#r-valor').value); if(valor<=0){ toast('Informe o valor'); return; }
   const onde = $('#r-onde').value;
+  const pz = lerPrazo('rp', r.inicio); if(pz.erro){ toast(pz.erro); return; }
   Object.assign(r, {desc:$('#r-desc').value.trim()||r.desc, valor, dia:Math.min(31,Math.max(1,+$('#r-dia').value||r.dia)), cat:$('#r-cat').value||null,
-    conta: onde.startsWith('c:')?onde.slice(2):null, cartao: onde.startsWith('k:')?onde.slice(2):null, fim:$('#r-fim').value||null});
+    conta: onde.startsWith('c:')?onde.slice(2):null, cartao: onde.startsWith('k:')?onde.slice(2):null, fim:pz.fim});
   const ini = ymNow();
   // ocorrências futuras não pagas: atualiza; as que passaram do fim: remove
   p.lanc = p.lanc.filter(l => !(l.rec===r.id && r.fim && l.recYm>r.fim && !(l.pago && !l.cartao)));
